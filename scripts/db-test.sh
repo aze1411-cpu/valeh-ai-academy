@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Runs all migrations + SQL tests on a throwaway local PostgreSQL cluster.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
+TMP="$(mktemp -d)"
+PORT="${PGPORT_TEST:-55432}"
+cleanup() { "$PGBIN/pg_ctl" -D "$TMP/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$TMP"; }
+trap cleanup EXIT
+if [ "$(id -u)" = "0" ]; then RUN="runuser -u postgres --"; chown postgres "$TMP"; else RUN=""; fi
+$RUN "$PGBIN/initdb" -D "$TMP/data" -A trust -U postgres >/dev/null
+$RUN "$PGBIN/pg_ctl" -D "$TMP/data" -o "-p $PORT -k $TMP -c listen_addresses=''" -l "$TMP/log" start >/dev/null
+PSQL=(psql -h "$TMP" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X)
+"${PSQL[@]}" -f "$ROOT/supabase/tests/00_supabase_stub.sql" >/dev/null
+for f in "$ROOT"/supabase/migrations/*.sql; do
+  echo "migrate: $(basename "$f")"
+  "${PSQL[@]}" -f "$f" >/dev/null
+done
+status=0
+for t in "$ROOT"/supabase/tests/[1-9]*.sql; do
+  [ -e "$t" ] || continue
+  echo "test: $(basename "$t")"
+  if ! "${PSQL[@]}" -f "$t" >/dev/null 2>"$TMP/err"; then status=1; fi
+  grep -E "PASS|FAIL|ERROR|CONTEXT" "$TMP/err" | sed "s/^psql:[^ ]* //" || true
+done
+exit $status
