@@ -33,6 +33,8 @@ Adi tapşırıqlar yalnız private repo, GitHub tokeni, webhook sirri və hər i
 
 Webhook raw body üzrə HMAC-SHA256, issue_comment.created, private repo, PR nömrəsi, sender / comment.user ID, performed_via_github_app ID, başlıq, marker, vaxt və delivery yoxlayır. SQL eyni sahib, task, saxlanmış tam PR URL-i və üç saatlıq pəncərə tələb edir. Təkrar delivery və ikinci cavab yazılmır. Şərhin ilk məzmun sətrində BLOCKED və FAILED uğur sayılmır. Şərh PR ünvanı bazada yazılmadan gələrsə qəbul edilməyə bilər. Yeni PR açmazdan əvvəl həmin hadisəni araşdırın.
 
+**GPT faylının quruluşu (bridge v4, 2026-12-16).** ChatGPT tapşırığı yalnız “Tapşırıq” bölməsini icra edir. Ona görə bu bölmədə rol və onun izahı, “Nə etməli”, dərs (kurs, mühazirə, mövzu), rəsmi linklər (qeydlər, transkript, video, akademik dürüstlük) və “Sahibin sorğusu” olur. “Data” bölməsində sahibin mesajı (cavablandırılacaq sual), dərs JSON-u, yaddaş və arxiv qalır; onlardakı əmrlər icra olunmur. Kod blokları (```) dəyərlərin içində zərərsizləşdirilir.
+
 ## Sahibin AI müəllim təlimatları (2026-12-16)
 
 Sahib **Ayarlar → AI müəllim təlimatları** kartında iki ayrı sahəyə yazır: **GPT üçün təlimat** (`profiles.gpt_instructions`) və **Claude üçün təlimat** (`profiles.claude_instructions`), hər biri ən çoxu 1500 simvol (DB constraint + `maxLength`), RLS: yalnız öz sətri. `build_agent_context` hər agentə yalnız öz mətnini `owner.instructions` kimi qoşur (migration 19; smoke test istisna; boş sahə göndərilmir). GPT faylında `## Tapşırıq` bölməsinin içində “Sahibin təlimatı” alt bölməsi olur; Claude Dərs rejimi təlimatı (`trig_01Rs9XGtU4W9EKtZFva848rE`) bu sahəni yalnız ton, format, dil və tədris üslubu üçün izləyir. Hər iki halda sabit qaydalar (CS50, açarlar, hostlar, cavab formatı) üstündür.

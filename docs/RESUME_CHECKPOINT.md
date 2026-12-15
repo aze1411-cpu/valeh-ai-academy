@@ -20,3 +20,4 @@ Yenilənib: 2026-12-15, 22:55 Bakı. Miqrasiyalar 1–17 canlı, agent-api v5. �
 - Yeni-thread açan scheduled task-ı bu alətlərlə dəyişmək olmur: dəyişiklik üçün yenisini yarat, köhnəsini söndür.
 
 - 2026-12-16: Owner AI tutor instructions, two fields in Settings: profiles.gpt_instructions and profiles.claude_instructions, ≤1500 chars each (migrations 18+19 live). build_agent_context sends each agent only its own text as context.owner.instructions: GPT via bridge v3, Claude via study-mode task trig_01Rs9XGtU4W9EKtZFva848rE (old trig_012x7Hhty8RqwTiTkzZWuGX1 switched off).
+- 2026-12-16 01:30 Baku: BOTH Lecture 0 attempt 1 FAIL (GPT BLOCKED: request/lesson sat in Data). Fixed: bridge v4 writes request, lesson, topic and official links into the task section; migration 20: an agent BLOCKED answer no longer downgrades a VERIFIED channel (only FAILED does); GPT restored to VERIFIED. Waiting for owner retry (GPT ↻).

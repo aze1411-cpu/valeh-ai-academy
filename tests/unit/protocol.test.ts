@@ -139,6 +139,36 @@ describe("GPT webhook result extraction", () => {
     expect(md).toContain("Bir-bir sual ver.");
     expect(md.match(/```/g)?.length).toBe(2);
   });
+  it("states the lesson, its official links and the request in the task section (Lecture 0 BOTH regression)", () => {
+    const md = buildGptTaskMarkdown({
+      task: { id: TASK, role_hint: "notes_az", mode: "BOTH", instructions: "Rəsmi transcript və ya dərs qeydini yoxla." },
+      owner: { instructions: "Ətraflı konspekt hazırla." },
+      message: { content: "Dərs: Lecture 0\n```\nclose" },
+      lesson: {
+        course: "CS50P",
+        lesson: "Lecture 0 — Functions, Variables",
+        topic: "Functions, Variables",
+        notes_url: "https://cs50.harvard.edu/python/notes/0/",
+        transcript_url: "https://cdn.cs50.net/python/2022/x/lectures/0/lang/en/lecture0.txt",
+        video_url: "javascript:alert(1)",
+        academic_policy_url: "https://cs50.harvard.edu/python/honesty/",
+      },
+      both_mode: { partner_agent: "claude", partner_role: "tutor" },
+    });
+    const task = md.slice(md.indexOf("## Tapşırıq (task)"), md.indexOf("## Data"));
+    expect(task).toContain("Rol: notes_az (dərsin Azərbaycan dilində konspekti");
+    expect(task).toContain("Dərs: CS50P — Lecture 0 — Functions, Variables · Mövzu: Functions, Variables");
+    expect(task).toContain("rəsmi qeydlər: https://cs50.harvard.edu/python/notes/0/");
+    expect(task).toContain("rəsmi transkript: https://cdn.cs50.net/python/2022/x/lectures/0/lang/en/lecture0.txt");
+    expect(task).toContain("Akademik dürüstlük: https://cs50.harvard.edu/python/honesty/");
+    expect(task).not.toContain("javascript:");
+    expect(task).toContain("### Sahibin sorğusu (request)");
+    expect(task).toContain("Rəsmi transcript və ya dərs qeydini yoxla.");
+    expect(task.indexOf("Sahibin sorğusu")).toBeLessThan(task.indexOf("Sahibin təlimatı"));
+    expect(md).not.toContain('{"request"');
+    expect(md.slice(md.indexOf("## Data"))).toContain("Dərs: Lecture 0");
+    expect(md.match(/```/g)?.length).toBe(8); // request, owner, message and lesson blocks; no fence escapes
+  });
 });
 
 it("requires both immutable sender and app IDs even for signed private PR events", () => {
