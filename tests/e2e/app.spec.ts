@@ -75,14 +75,15 @@ test("agents page never shows a fake 'working' status without integration", asyn
   await expect(page.getByText(/Bridge \(edge function\) əlçatan deyil/)).toBeVisible();
 });
 
-test("key pages have no serious/critical accessibility violations", async ({ page }) => {
+test("all 17 pages have no serious/critical accessibility violations", async ({ page }) => {
+  test.setTimeout(120_000);
   await mockSupabase(page);
-  for (const r of ["", "chat", "vocabulary", "settings"]) {
+  for (const r of ROUTES) {
     await page.goto(`./#/${r}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     const bad = res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
-    expect(bad.map((v) => `${r}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+    expect.soft(bad.map((v) => `${r}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   }
 });
 

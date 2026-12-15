@@ -37,7 +37,7 @@ export default function Notes() {
       <PageHeader title="Konspektlər" en="Notes" desc="Öz qeydləriniz və AI cavablarından saxlanılan konspektlər. Markdown dəstəklənir." actions={<Button variant="primary" onClick={() => setEdit({ title: "", content: "" })}><Plus className="h-4 w-4" />Yeni konspekt</Button>} />
       <form className="mb-4 flex max-w-md gap-2" onSubmit={(e) => { e.preventDefault(); setQuery(q); }}>
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tam mətn axtarışı…" aria-label="Konspekt axtarışı" />
-        <Button type="submit"><Search className="h-4 w-4" /></Button>
+        <Button type="submit" aria-label="Axtar"><Search className="h-4 w-4" /></Button>
       </form>
       {loading && <Loading />}{error && <ErrorState error={error} onRetry={reload} />}
       {data && !data.length && <Empty title="Konspekt yoxdur" hint="AI Chat-da cavabın altındakı “Konspekt” düyməsi ilə də saxlaya bilərsiniz." />}

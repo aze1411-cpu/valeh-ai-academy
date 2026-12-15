@@ -59,7 +59,7 @@ export default function Flashcards() {
   return (
     <div className="mx-auto max-w-3xl p-4 sm:p-6">
       <PageHeader title="Flashcards" en="Spaced repetition (SM-2)" desc="Təkrar vaxtı gələn kartlar. Qiymət növbəti təkrarın tarixini müəyyən edir." />
-      <div className="mb-4 flex flex-wrap gap-1" role="tablist">{MODES.map(([k, v]) => <Button key={k} size="sm" variant={mode === k ? "primary" : "ghost"} onClick={() => { setMode(k); setIdx(0); reset(); }}>{v}</Button>)}</div>
+      <div className="mb-4 flex flex-wrap gap-1" role="group" aria-label="Kart rejimi">{MODES.map(([k, v]) => <Button key={k} aria-pressed={mode===k} size="sm" variant={mode === k ? "primary" : "ghost"} onClick={() => { setMode(k); setIdx(0); reset(); }}>{v}</Button>)}</div>
       {loading && <Loading />}{error && <ErrorState error={error} onRetry={reload} />}
       {data && !card && <Empty title={doneCount ? `Əla! ${doneCount} kart təkrarlandı.` : "Hazırda təkrar gözləyən kart yoxdur"} hint={<>Yeni kart üçün <Link className="text-accent-600 underline" to="/vocabulary">Sözlük</Link> bölməsinə termin əlavə edin.{mode === "cloze" || mode === "sentence" ? " Bu rejim üçün kartın EN nümunə cümləsi olmalıdır." : ""}</>} />}
       {card && (

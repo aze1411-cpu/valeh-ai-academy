@@ -48,7 +48,7 @@ export default function Memory() {
         actions={<><CompactButton kind="compact_now" onDone={reload} /><CompactButton kind="day_end" onDone={reload} /></>} />
       <form className="mb-4 flex max-w-xl gap-2" onSubmit={(e) => { e.preventDefault(); void search(); }}>
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Yaddaşda axtar (mesajlar, konspekt, sözlük, yaddaş)…" aria-label="Yaddaş axtarışı" />
-        <Button type="submit" loading={searching}><Search className="h-4 w-4" /></Button>
+        <Button type="submit" aria-label="Axtar" loading={searching}><Search className="h-4 w-4" /></Button>
       </form>
       {hits && (
         <Card className="mb-4">
@@ -61,7 +61,7 @@ export default function Memory() {
       {data && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            <div className="mb-3 flex gap-1" role="tablist">{([["compact", "Compact"], ["long_term", "Long-term"], ["working", "Working"]] as const).map(([k, v]) => <Button key={k} size="sm" variant={tier === k ? "primary" : "ghost"} onClick={() => setTier(k)}>{v}</Button>)}</div>
+            <div className="mb-3 flex gap-1" role="group" aria-label="Yaddaş səviyyəsi">{([["compact", "Compact"], ["long_term", "Long-term"], ["working", "Working"]] as const).map(([k, v]) => <Button key={k} aria-pressed={tier===k} size="sm" variant={tier === k ? "primary" : "ghost"} onClick={() => setTier(k)}>{v}</Button>)}</div>
             {!data.entries.length && <Empty title="Bu səviyyədə yaddaş yoxdur" hint="GÜNÜ BİTİR və ya COMPACT NOW working yaddaşı compact səviyyəyə köçürür." />}
             <div className="space-y-2">{data.entries.map((e) => (
               <Card key={e.id} className="p-3">

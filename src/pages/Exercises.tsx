@@ -50,7 +50,7 @@ export default function Exercises() {
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
       <PageHeader title="Praktiki tapşırıqlar" en="Exercises" desc="Müstəqil məşqlər. Rəsmi kurs tapşırıqları (məs. CS50 problem set) işarələnir və AI onları həll etmir/yoxlamır."
         actions={<Button variant="primary" onClick={() => setEdit({ title: "", description: "", difficulty: 1 })}><Plus className="h-4 w-4" />Yeni tapşırıq</Button>} />
-      <div className="mb-4 flex gap-1" role="tablist">{[["open", "Açıq"], ["done", "Bitmiş"], ["all", "Hamısı"]].map(([k, v]) => <Button key={k} size="sm" variant={filter === k ? "primary" : "ghost"} onClick={() => setFilter(k)}>{v}</Button>)}</div>
+      <div className="mb-4 flex gap-1" role="group" aria-label="Məşqləri süzgəcdən keçir">{[["open", "Açıq"], ["done", "Bitmiş"], ["all", "Hamısı"]].map(([k, v]) => <Button key={k} aria-pressed={filter===k} size="sm" variant={filter === k ? "primary" : "ghost"} onClick={() => setFilter(k)}>{v}</Button>)}</div>
       {loading && <Loading />}{error && <ErrorState error={error} onRetry={reload} />}
       {data && !list.length && <Empty title="Tapşırıq yoxdur" hint="AI Chat-da Claude-dan “məşq ver” istəyin və cavabı “Tapşırıq” kimi saxlayın." />}
       <div className="space-y-2">{list.map((x) => (
