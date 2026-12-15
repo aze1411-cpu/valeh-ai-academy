@@ -151,15 +151,19 @@ test("GitHub webhook secret can be generated in the browser, copied and saved wr
     .toEqual({ p_name: "GITHUB_WEBHOOK_SECRET", p_value: secret });
 });
 
-test("owner writes one AI tutor instruction for GPT and Claude, capped at 1500 characters", async ({ page }) => {
+test("owner writes separate GPT and Claude instructions, each capped at 1500 characters", async ({ page }) => {
   const state = await mockSupabase(page);
   await page.goto("./#/settings");
-  const box = page.getByLabel("Təlimat");
-  await expect(box).toHaveAttribute("maxlength", "1500");
-  await box.fill("  Bir-bir sual ver. Əvvəl ipucu, sonra cavab.  ");
-  await expect(page.getByText("47/1500 simvol")).toBeVisible();
-  await page.getByRole("button", { name: "Təlimatı saxla" }).click();
-  await expect.poll(() => state.inserts.find((i) => i.table === "profiles")?.body).toEqual({ agent_instructions: "Bir-bir sual ver. Əvvəl ipucu, sonra cavab." });
+  const gpt = page.getByLabel("GPT üçün təlimat");
+  const claude = page.getByLabel("Claude üçün təlimat");
+  await expect(gpt).toHaveAttribute("maxlength", "1500");
+  await expect(claude).toHaveAttribute("maxlength", "1500");
+  await gpt.fill("  Konspekt cədvəl şəklində olsun.  ");
+  await claude.fill("Bir-bir sual ver.");
+  await expect(page.getByText("17/1500 simvol", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Təlimatları saxla" }).click();
+  await expect.poll(() => state.inserts.find((i) => i.table === "profiles")?.body)
+    .toEqual({ gpt_instructions: "Konspekt cədvəl şəklində olsun.", claude_instructions: "Bir-bir sual ver." });
 });
 
 test("Chat shows whether Claude is in study mode and how to start it", async ({ page }) => {

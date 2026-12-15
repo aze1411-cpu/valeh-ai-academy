@@ -21,8 +21,9 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const [p, setP] = useState(profile);
   useEffect(() => setP(profile), [profile]);
-  const [instr, setInstr] = useState(profile?.agent_instructions ?? "");
-  useEffect(() => setInstr(profile?.agent_instructions ?? ""), [profile?.agent_instructions]);
+  const [instr, setInstr] = useState({ gpt: profile?.gpt_instructions ?? "", claude: profile?.claude_instructions ?? "" });
+  useEffect(() => setInstr({ gpt: profile?.gpt_instructions ?? "", claude: profile?.claude_instructions ?? "" }), [profile?.gpt_instructions, profile?.claude_instructions]);
+  const instrChanged = instr.gpt.trim() !== (profile?.gpt_instructions ?? "").trim() || instr.claude.trim() !== (profile?.claude_instructions ?? "").trim();
   const [instrBusy, setInstrBusy] = useState(false);
   const [secretEdit, setSecretEdit] = useState<{ name: string; value: string; generated?: boolean } | null>(null);
   const [fireUrl, setFireUrl] = useState(""); const [repo, setRepo] = useState("aze1411-cpu/valeh-ai-academy-private");
@@ -58,9 +59,9 @@ export default function SettingsPage() {
     if (!p) return;
     setInstrBusy(true);
     try {
-      const { error } = await supabase.from("profiles").update({ agent_instructions: instr.trim() }).eq("id", p.id);
+      const { error } = await supabase.from("profiles").update({ gpt_instructions: instr.gpt.trim(), claude_instructions: instr.claude.trim() }).eq("id", p.id);
       if (error) return toast(humanError(error), "err");
-      await refreshProfile(); toast("Təlimat saxlanıldı: növbəti GPT və Claude tapşırıqları onu alacaq");
+      await refreshProfile(); toast("Təlimatlar saxlanıldı: növbəti tapşırıqlarda GPT öz, Claude öz təlimatını alacaq");
     } finally { setInstrBusy(false); }
   };
   const saveSecret = async () => {
@@ -179,13 +180,19 @@ export default function SettingsPage() {
       </Card>
 
       <Card id="agent-instructions">
-        <h2 className="mb-1 font-semibold">AI müəllim təlimatı (GPT və Claude üçün)</h2>
-        <p className="mb-3 text-sm text-zinc-500">Bir dəfə yazın: hər yeni tapşırıqda GPT və Claude bunu alır. Ton, format, dil və öyrətmə üslubu üçündür. Təhlükəsizlik qaydaları (CS50 həlli yoxdur, açar və fayl dəyişikliyi yoxdur) yenə üstündür.</p>
-        <Field label="Təlimat" hint={`${instr.length}/1500 simvol`}>
-          <Textarea rows={8} maxLength={1500} value={instr} onChange={(e) => setInstr(e.target.value)}
-            placeholder="Məs.: Python-u sıfırdan öyrənirəm. Bir-bir sual ver, əvvəl ipucu, sonra cavab. Qısa abzaslar, sonda 3 sətirlik xülasə. Hər termini ingiliscə və tələffüzü ilə yaz." />
-        </Field>
-        <Button className="mt-3" variant="primary" loading={instrBusy} disabled={instr.trim() === (profile?.agent_instructions ?? "").trim()} onClick={() => void saveInstructions()}>Təlimatı saxla</Button>
+        <h2 className="mb-1 font-semibold">AI müəllim təlimatları</h2>
+        <p className="mb-3 text-sm text-zinc-500">Hər agentin öz təlimatı: hər yeni tapşırıqda GPT yalnız GPT təlimatını, Claude yalnız Claude təlimatını alır. Ton, format, dil və öyrətmə üslubu üçündür. Təhlükəsizlik qaydaları (CS50 həlli yoxdur, açar və fayl dəyişikliyi yoxdur) yenə üstündür.</p>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Field label="GPT üçün təlimat" hint={`${instr.gpt.length}/1500 simvol · material, konspekt, terminlər`}>
+            <Textarea rows={8} maxLength={1500} value={instr.gpt} onChange={(e) => setInstr({ ...instr, gpt: e.target.value })}
+              placeholder="Məs.: Konspekti qısa bəndlərlə yaz, hər termini ingiliscə + tələffüz + bir nümunə ilə ver, sonda 5 flashcard." />
+          </Field>
+          <Field label="Claude üçün təlimat" hint={`${instr.claude.length}/1500 simvol · müəllim, sual-cavab, imtahan`}>
+            <Textarea rows={8} maxLength={1500} value={instr.claude} onChange={(e) => setInstr({ ...instr, claude: e.target.value })}
+              placeholder="Məs.: Bir-bir sual ver, əvvəl ipucu, sonra cavab. Səhv etsəm səbəbini sadə dillə izah et. Uzun giriş yazma." />
+          </Field>
+        </div>
+        <Button className="mt-3" variant="primary" loading={instrBusy} disabled={!instrChanged} onClick={() => void saveInstructions()}>Təlimatları saxla</Button>
       </Card>
 
       <Card id="integrations">

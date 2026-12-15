@@ -4,7 +4,7 @@ export type TaskStatus = "QUEUED" | "DISPATCHED" | "RUNNING" | "COMPLETED" | "FA
 export interface Profile {
   id: string; display_name: string; locale: "az" | "en"; timezone: string; daily_minutes: number;
   theme: "system" | "light" | "dark"; token_saver: boolean; context_budget_chars: number;
-  current_month: number; level: string; demo_mode: boolean; agent_instructions?: string;
+  current_month: number; level: string; demo_mode: boolean; gpt_instructions?: string; claude_instructions?: string;
 }
 export interface Course {
   id: string; owner_id: string | null; slug: string; institution: string; title: string; official_url: string; level: string;
