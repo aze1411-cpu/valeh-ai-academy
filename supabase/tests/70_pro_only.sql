@@ -73,6 +73,40 @@ select pg_temp.as_service();
 select pg_temp.ok((public.agent_poll('claude', repeat('ef', 32)) ->> 'reason') = 'invalid_key', 'old key stops working after rotation');
 select pg_temp.ok((public.agent_poll('claude', repeat('12', 32)) ->> 'ok')::boolean, 'new key works');
 
+-- Agents → "Real test": an isolated smoke task goes through the Pro polling path end to end.
+select pg_temp.as_user('a7000000-0000-4000-8000-000000000001');
+create table pg_temp.ctx (k text primary key, v text);
+grant all on pg_temp.ctx to authenticated, service_role;
+do $$
+declare conv uuid; t uuid;
+begin
+  insert into public.conversations (title, default_mode) values ('Smoke test: claude', 'CLAUDE') returning id into conv;
+  t := public.enqueue_task('claude', 'smoke_test', null, 'smoke_test', 'Smoke test: one line with the task id.', 'smoke:claude:1', conv);
+  perform pg_temp.ok((select status from public.agent_tasks where id = t) = 'QUEUED', 'smoke test is queued (Agents → Real test)');
+  insert into pg_temp.ctx values ('smoke', t::text), ('conv', conv::text);
+  begin
+    perform public.enqueue_task('claude', 'smoke_test', conv, 'smoke_test', 'x', 'smoke:claude:2', conv);
+    raise exception 'FAIL: smoke test with a source row accepted';
+  exception when invalid_parameter_value then raise notice 'PASS: smoke test cannot point at private rows';
+  end;
+  begin
+    perform public.enqueue_task('claude', 'chat', null, 'tutor', 'x', 'smoke:claude:3', conv);
+    raise exception 'FAIL: arbitrary source type accepted';
+  exception when invalid_parameter_value then raise notice 'PASS: other source types still rejected';
+  end;
+end $$;
+select pg_temp.as_service();
+do $$
+declare p jsonb; c jsonb; s jsonb;
+begin
+  p := public.agent_poll('claude', repeat('12', 32));
+  perform pg_temp.ok((p ->> 'task_id') = (select v from pg_temp.ctx where k = 'smoke'), 'poll hands out the smoke test');
+  c := public.agent_claim((p ->> 'task_id')::uuid, p ->> 'token');
+  perform pg_temp.ok((c -> 'context' -> 'task' ->> 'source_type') = 'smoke_test', 'smoke context is isolated');
+  s := public.agent_submit((p ->> 'task_id')::uuid, p ->> 'token', 'COMPLETED', 'Smoke test alındı', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb);
+  perform pg_temp.ok((s ->> 'ok')::boolean and (select status from public.agent_tasks where id = (p ->> 'task_id')::uuid) = 'COMPLETED', 'smoke test completes through Pro polling');
+end $$;
+
 -- Nobody else can set or read the key state.
 select pg_temp.as_user('b7000000-0000-4000-8000-000000000002');
 do $$ begin
