@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newPollKey, pollKeyHash, POLL_HEADER, POLL_HOST } from "../../src/lib/claudePro";
+import { isClaudeListening, newPollKey, pollKeyHash, POLL_HEADER, POLL_HOST } from "../../src/lib/claudePro";
 
 describe("Claude Pro-only poll key", () => {
   it("creates a fresh 256-bit hex key each time", () => {
@@ -21,5 +21,19 @@ describe("Claude Pro-only poll key", () => {
   it("targets only the academy Supabase host with a custom header", () => {
     expect(POLL_HOST).toBe("rzuyhszgeipizwnbsfrf.supabase.co");
     expect(POLL_HEADER).toBe("X-Academy-Poll-Key");
+  });
+});
+
+describe("Claude study-session status", () => {
+  const now = Date.parse("2026-12-15T19:00:00Z");
+  it("is listening only shortly after the last queue check", () => {
+    expect(isClaudeListening("2026-12-15T18:59:20Z", now)).toBe(true);
+    expect(isClaudeListening("2026-12-15T18:56:00Z", now)).toBe(true);
+    expect(isClaudeListening("2026-12-15T18:54:00Z", now)).toBe(false);
+  });
+  it("treats missing or broken timestamps as stopped", () => {
+    expect(isClaudeListening(null, now)).toBe(false);
+    expect(isClaudeListening("not a date", now)).toBe(false);
+    expect(isClaudeListening("2026-12-16T19:00:00Z", now)).toBe(false);
   });
 });

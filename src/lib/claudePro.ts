@@ -6,7 +6,11 @@ import { SUPABASE_URL } from "./config";
 
 export const POLL_HEADER = "X-Academy-Poll-Key";
 export const POLL_HOST = new URL(SUPABASE_URL).host;
-export const CLAUDE_TASK_NAME = "Valeh AI Academy · Claude Pro";
+export const CLAUDE_TASK_NAME = "Valeh AI Academy · Dərs rejimi";
+/** Where the owner presses "Run now" when a study session starts (Claude app / claude.ai). */
+export const CLAUDE_TASKS_URL = "https://claude.ai/code/routines";
+/** The study-session task polls every ~45 s and may spend a few minutes on one answer. */
+export const LISTENING_WINDOW_MS = 5 * 60 * 1000;
 
 export function newPollKey(): string {
   const bytes = new Uint8Array(32);
@@ -20,3 +24,10 @@ export async function pollKeyHash(key: string): Promise<string> {
 }
 
 export type PollStatus = { key_set: boolean; created_at: string | null; last_used_at: string | null };
+
+/** True while the study-session task is running: it touched the queue within the last few minutes. */
+export function isClaudeListening(lastUsedAt: string | null | undefined, now = Date.now()): boolean {
+  if (!lastUsedAt) return false;
+  const t = Date.parse(lastUsedAt);
+  return Number.isFinite(t) && now - t >= -60_000 && now - t < LISTENING_WINDOW_MS;
+}

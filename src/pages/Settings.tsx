@@ -3,7 +3,7 @@ import { Download, KeyRound, ShieldAlert, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, toast } from "../components/ui";
 import { buildBackup, download, restoreZip, verifyBackupFile, type BackupFile } from "../lib/backup";
-import { CLAUDE_TASK_NAME, newPollKey, pollKeyHash, POLL_HEADER, POLL_HOST, type PollStatus } from "../lib/claudePro";
+import { CLAUDE_TASK_NAME, isClaudeListening, newPollKey, pollKeyHash, POLL_HEADER, POLL_HOST, type PollStatus } from "../lib/claudePro";
 import { callBridge, humanError, supabase } from "../lib/supabase";
 import { bakuDate, fmtDateTime } from "../lib/time";
 import { useAuth } from "../state/auth";
@@ -174,13 +174,13 @@ export default function SettingsPage() {
         <section className="mb-5">
           <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude · yalnız Claude Pro abunəliyi</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge>{claudePoll && <Badge tone="CONFIGURED">Pro polling</Badge>}</div>
           <div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-950">
-            <p>Claude yalnız sizin <b>Claude Pro</b> abunəliyiniz daxilində işləyir: ödənişli Anthropic API açarı yoxdur. Sayt sualı növbəyə (queue) qoyur, Claude scheduled task “{CLAUDE_TASK_NAME}” növbəni yoxlayır və cavabı bura yazır.</p>
+            <p>Claude yalnız sizin <b>Claude Pro</b> abunəliyiniz daxilində və yalnız siz dərs oxuyanda işləyir: ödənişli Anthropic API açarı yoxdur. Dərsə başlayanda Claude tətbiqində “{CLAUDE_TASK_NAME}” → <b>Run now</b>. Claude növbəni təxminən hər 45 saniyədə yoxlayır, cavabı bura yazır, 15–18 dəqiqə sual gəlməsə (ən çoxu 90 dəqiqə) özü dayanır.</p>
             <ul className="mt-2 space-y-0.5 text-xs">
               <li>Açar (poll key): {integ?.poll?.key_set ? <>saxlanılıb · {integ.poll.created_at ? fmtDateTime(integ.poll.created_at) : ""}</> : "yoxdur"}</li>
-              <li>Claude son yoxlama: {integ?.poll?.last_used_at ? fmtDateTime(integ.poll.last_used_at) : "hələ yoxdur"}</li>
+              <li>Claude son yoxlama: {integ?.poll?.last_used_at ? fmtDateTime(integ.poll.last_used_at) : "hələ yoxdur"}{isClaudeListening(integ?.poll?.last_used_at) && " · indi dərs rejimindədir"}</li>
             </ul>
             <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="primary" loading={keyBusy} onClick={() => void createPollKey()}><KeyRound className="h-4 w-4" />{integ?.poll?.key_set ? "Açarı yenilə" : "Claude açarı yarat"}</Button></div>
-            <p className="mt-2 text-xs text-zinc-500">Dərhal cavab lazımdırsa: Claude tətbiqi → Scheduled tasks → “{CLAUDE_TASK_NAME}” → Run now. Pro limiti dolanda Claude növbəti limit pəncərəsinə qədər cavab vermir; claude.ai/settings/usage-də “usage credits” (extra usage) söndürülü qalsın, belə olduqda heç bir əlavə ödəniş olmur.</p>
+            <p className="mt-2 text-xs text-zinc-500">Avtomatik vaxt cədvəli yoxdur. Pro limiti dolanda Claude növbəti limit pəncərəsinə qədər cavab vermir; claude.ai/settings/usage-də “usage credits” (extra usage) söndürülü qalsın, belə olduqda heç bir əlavə ödəniş olmur.</p>
           </div>
           {status("claude")?.last_error && <div className="mt-1 text-xs text-red-600">{status("claude")?.last_error}</div>}
           <details className="mt-2 text-xs" open={claudeTrigger} onToggle={(e) => setClaudeTrigger((e.target as HTMLDetailsElement).open)}>

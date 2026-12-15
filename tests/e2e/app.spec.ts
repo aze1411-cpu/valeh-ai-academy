@@ -136,3 +136,15 @@ test("Claude Pro key is created in the browser, only its hash leaves, shown once
   await expect(page.getByText("X-Academy-Poll-Key").first()).toBeVisible();
   await expect(page.getByText("rzuyhszgeipizwnbsfrf.supabase.co").first()).toBeVisible();
 });
+
+test("Chat shows whether Claude is in study mode and how to start it", async ({ page }) => {
+  await mockSupabase(page, { claudeLastPoll: null });
+  await page.goto("./#/chat");
+  const bar = page.getByRole("status").filter({ hasText: "Claude" });
+  await expect(bar).toContainText("Claude dayanıb");
+  await expect(bar.getByRole("link")).toHaveAttribute("href", "https://claude.ai/code/routines");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockSupabase(page, { claudeLastPoll: new Date().toISOString() });
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: "Claude" })).toContainText("dərs rejimindədir");
+});

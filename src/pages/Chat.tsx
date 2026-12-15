@@ -1,6 +1,7 @@
 import { Archive, BookmarkPlus, ClipboardCheck, Copy, FileText, Languages, Loader2, Paperclip, Pencil, Plus, RotateCcw, Search, Send, Square, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKE } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ClaudeStudyStatus } from "../components/ClaudeStudyStatus";
 import { Markdown } from "../components/Markdown";
 import { Badge, Button, Empty, ErrorState, Field, Input, Loading, Modal, Select, Textarea, cx, toast } from "../components/ui";
 import { checkAcademicHonesty } from "../lib/academic";
@@ -345,6 +346,7 @@ export default function Chat() {
             )
           ) : <h1 className="flex-1 text-sm font-semibold">AI Chat</h1>}
         </div>
+        <ClaudeStudyStatus />
 
         <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6" aria-live="polite">
           <div className="mx-auto max-w-3xl space-y-4">
