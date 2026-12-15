@@ -22,9 +22,7 @@ Açarı söhbətə, repoya, tapşırıq mətninə yazmayın. Anthropic Console A
 
 GitHub token, webhook və ID-lər saxlanılıb. Real test: sayt PR açdı, ChatGPT cavab yazdı, sayt qəbul etdi, GPT VERIFIED.
 
-Gündəlik iş: saytda GPT-yə sual verin → ChatGPT-də **Çalışma** söhbətinə `Run` yazın → cavab 30–60 saniyəyə sayta gəlir.
-
-Avtomatik işə düşmə (istəyə bağlı, sahibin istəyi 2026-12-16): ChatGPT-də yeni söhbət → **Work** rejimi → [AI_BRIDGE](AI_BRIDGE.md#gpt-work)-dakı event-triggered task mətnini göndərin → Trigger/Condition/Prompt panellərini təsdiqləyin → saytda Real test. Şərh üçün ChatGPT təsdiq istəsə, onu Scheduled bölməsində təsdiqləyin.
+Gündəlik iş: saytda GPT-yə sual verin, cavab ~1 dəqiqəyə özü gəlir. ChatGPT-də “Academy draft PR replies” tapşırığı hər yeni sual PR-ında avtomatik işə düşür (canlı PASS, PR #4). Cavab gəlmirsə, ehtiyat yol: ChatGPT-də **Çalışma** söhbətinə `Run` yazın.
 
 Token 2027-03-16-da bitir: eyni yolla yenisini saxlayın. Əlavə ödənişə razılıq verməyin.
 
