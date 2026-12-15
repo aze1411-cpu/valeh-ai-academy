@@ -281,4 +281,3 @@ begin
                             'version', v_version, 'native_compact', 'NOT_AVAILABLE', 'steps', v_steps);
 end;
 $$;
-

@@ -6,7 +6,7 @@ Baza `main@4c07d1f`. İş budağı `codex/academy-audit-completion`. İlkin bax�
 
 | Fayl | Səbəb və təsir | Düzəliş | Sınaq |
 |---|---|---|---|
-| supabase/functions/agent-api/index.ts | ok cavabı yalnız saxlanmanı bildirirdi. FAILED, BLOCKED və ya gec nəticə VERIFIED yarada bilərdi | 09_queue.sql daxilində qəbul edilmiş avtomatik COMPLETED ilə eyni tranzaksiyada təsdiq | 30_audit, Deno |
+| supabase/functions/agent-api/index.ts | ok cavabı yalnız saxlanmanı bildirirdi. FAILED, BLOCKED və ya gec nəticə VERIFIED yarada bilərdi | 09_queue.sql daxilində qəbul edilmiş avtomatik COMPLETED ilə eyni tranzaksiyada təsdiq | 30_audit, 50_recovery (manual fallback), Deno |
 | supabase/functions/github-webhook/index.ts, _shared/protocol.ts | login filtri botu rədd edirdi, PR başlığı və UUID konkret PR-a bağlanmırdı | immutable app və sender ID, private repo, raw HMAC, delivery, owner və provider_ref | protocol.test, Deno və 10/30 SQL |
 | supabase/functions/bridge/index.ts | 422 ilə köhnə branch/fayl davam etdirilirdi, JWT ayrıca allowlist yoxlamırdı | 422-də dayan, cari allowlist, redirect rəddi, timeout və private repo adı | Deno draft, auth, 429 |
 | supabase/migrations/20261215000005_functions.sql | submit duplicate cavabı capability yoxlamasından əvvəl idi, heartbeat terminal işi uğurlu sayırdı | 09-da claim və capability yoxlaması, terminal heartbeat rəddi, təkrar üçün yeni ID | 30, 50, 60 |

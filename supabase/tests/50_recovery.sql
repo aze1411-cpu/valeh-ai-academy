@@ -85,7 +85,17 @@ begin
  perform public.expire_tasks();
  perform pg_temp.ok((select count(*)=2 from public.agent_tasks where source_message_id=(r->>'message_id')::uuid and status='BLOCKED'),'timeout holds entire workflow');
 end $$;
+-- Exercise the internal fallback without granting a browser access to this function.
+select public.set_integration_config('claude','{"fire_url":"https://api.anthropic.com/v1/claude_code/routines/trig_01ABCDEFGHIJKL/fire"}');
+insert into pg_temp.ctx values('manual',public.enqueue_task('claude','command',null,'practice','offline','manual:fixture')::text);
 reset role;
+do $$ declare h uuid:=(select v::uuid from pg_temp.ctx where k='manual'); o uuid:='a1000000-0000-4000-8000-000000000001';
+begin
+  perform public.dispatch_prepare(h,o);
+  perform private.store_agent_result(h,'COMPLETED','manual fixture','[]','[]','[]','manual_fallback');
+  perform pg_temp.ok((select status='CONFIGURED' and last_verified_at is null from public.integration_settings
+    where owner_id=o and provider='claude'),'manual result cannot verify integration');
+end $$;
 delete from private.owner_allowlist where email='poll-owner@example.invalid';
 select pg_temp.as_user('a1000000-0000-4000-8000-000000000001');
 do $$ begin

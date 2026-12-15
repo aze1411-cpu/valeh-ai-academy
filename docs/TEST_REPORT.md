@@ -7,7 +7,7 @@ Başlanğıc `4c07d1f`. Dəyişikliklərdən əvvəl CI [49537447745](https://gi
 | npm run typecheck | keçdi | keçdi |
 | npm run build | keçdi | keçdi |
 | npm test | 28 | 38 keçdi |
-| npm run test:db | 104 | 154 keçdi |
+| npm run test:db | 104 | 155 keçdi |
 | npm run test:edge | yox idi | Deno check, 4 HTTP müqaviləsi keçdi |
 | npm run test:e2e | 16 keçdi, 2 skip | 20 keçdi, 2 skip |
 | npm run scan:secrets | 0 tapıntı | 0 tapıntı |

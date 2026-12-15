@@ -114,6 +114,9 @@ Deno.test("agent-api requires explicit status and leaves verification to the tra
   calls.length = 0;
   const b = { action: "submit", task_id: id, token: "a".repeat(64), content: "reason" };
   assert.equal((await agent(request(b))).status, 400);
+  const leak = request({ ...b, status: "COMPLETED", memory: [{ content: b.token }] });
+  assert.equal((await agent(leak)).status, 400);
+  assert.equal(calls.length, 0);
   for (const status of ["BLOCKED", "FAILED"]) assert.equal((await agent(request({ ...b, status }))).status, 200);
   assert.equal(calls.filter((c) => c.url.endsWith("/mark_integration")).length, 0);
   globalThis.fetch = original;

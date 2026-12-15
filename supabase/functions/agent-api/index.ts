@@ -39,6 +39,10 @@ Deno.serve(async (req) => {
     if (!["COMPLETED", "FAILED", "BLOCKED"].includes(status) || !content.trim() || content.length > 100000) {
       return json(req, { error: "invalid_result" }, 400);
     }
+    // A compromised prompt must not turn the callback capability into archived text.
+    if (JSON.stringify([content, b.sources, b.terms, b.memory]).toLowerCase().includes(token)) {
+      return json(req, { error: "credential_in_result" }, 400);
+    }
     const arr = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max) : []);
     const { data, error } = await svc.rpc("agent_submit", {
       p_task_id: taskId,

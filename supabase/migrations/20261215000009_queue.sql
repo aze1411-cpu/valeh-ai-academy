@@ -300,7 +300,7 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'task_not_active', 'status', t.status);
   end if;
   if nullif(trim(p_content),'') is null or length(p_content)>100000 then raise exception 'Invalid result'; end if;
-  if p_status<>'COMPLETED' then p_terms:='[]'; p_memory:='[]'; end if;
+  if p_status<>'COMPLETED' or p_channel='manual_fallback' or t.conversation_id is null then p_terms:='[]'; p_memory:='[]'; end if;
 
   if t.conversation_id is not null then
     insert into public.messages (owner_id, conversation_id, role, agent_id, content, status, task_group_id, reply_to, metadata)

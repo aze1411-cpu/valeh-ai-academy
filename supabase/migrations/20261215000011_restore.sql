@@ -71,4 +71,3 @@ begin
   return jsonb_build_object('ok', true, 'report', v_report, 'archive', public.archive_integrity_check());
 end;
 $$;
-
