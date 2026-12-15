@@ -35,3 +35,15 @@ Mock testlər real testlərdən ayrıdır. Real test keçməyibsə PASS yazılm�
 | anon `courses` və `messages` oxuma | rədd | PASS — 42501 permission denied |
 | Allowlist-də olmayan email ilə qeydiyyat | rədd | PASS — “Database error saving new user” (owner-only trigger) |
 | CORS `bridge` (origin aze1411-cpu.github.io) | yalnız sayt | PASS — `access-control-allow-origin: https://aze1411-cpu.github.io` |
+
+## Real Supabase smoke test — sahib hesabı ilə, tranzaksiya geri qaytarıldı (2026-12-15)
+Sahib qeydiyyatdan keçdi (1 istifadəçi, email təsdiqli, profil + system_state avtomatik yarandı). Sonra sahibin `auth.uid()`-i ilə bir DO blokunda RPC-lər çağırıldı və blok sonda qəsdən xəta ilə **rollback** edildi (yoxlama: conversations/messages/agent_tasks/compact_runs/checkpoints/daily_plans = 0).
+| Yoxlama | Nəticə |
+|---|---|
+| `new_session` (CS50P-ə bağlı) | PASS |
+| `enqueue_message` CLAUDE → 1 tapşırıq `QUEUED`; eyni `client_msg_id` ilə təkrar → `duplicate: true` | PASS |
+| `generate_daily_plan` (bu gün, 180 dəq) → 4 bənd, cəmi 180 dəq, istirahət günü deyil | PASS |
+| `compact_day('compact_now')` → status `PARTIAL` (gözləyən tapşırıq olduğu üçün düzgündür), təkrar çağırış → `duplicate: true` | PASS |
+| `search_memory` (FTS) yeni mesajı tapır | PASS (1 nəticə) |
+| `backup_manifest`, `archive_integrity_check` (ok), `system_check` | PASS |
+Claude fire URL sahib hesabında `CONFIGURED` kimi əvvəlcədən yazıldı (token yox — tokeni yalnız sahib daxil edir).
