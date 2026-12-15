@@ -6,12 +6,12 @@ Bu siyahı **yalnız bir dəfə** edilir. Hər addım kompüterdən (brauzerdə)
 
 ## 1. Supabase: qalan SQL və sahib emaili (kompüterdən)
 1. <https://supabase.com/dashboard/project/rzuyhszgeipizwnbsfrf/sql/new> açın.
-2. Depodakı **`supabase/owner/remaining.sql`** faylının bütün məzmununu yapışdırıb **Run** basın (bir fayl; təkrar işə salına bilər — artıq olan hissələr dəyişmir). Sonuncu sorğu `bucket = 1`, `functions = 4` və kurs sayını göstərməlidir.
+2. Depodakı **`supabase/owner/remaining.sql`** faylını (2.7 KB, yalnız “bütün məlumatı sil” funksiyası və icazə daraltma) yapışdırıb **Run** basın. Sonuncu sorğu `functions = 4` göstərməlidir. Daha asan yol: kompüterdən Claude-a “SQL-i işə sal” yazın və Supabase pəncərəsində təsdiq basın.
 3. Sonra öz emailinizi icazə siyahısına əlavə edin (email depoya yazılmır):
    ```sql
    insert into private.owner_allowlist (email) values ('SIZIN-EMAILINIZ@gmail.com') on conflict do nothing;
    ```
-   Alternativ: Claude-a “SQL-i işə sal” deyin — o, kompüterdə açılan təsdiq pəncərəsi ilə edəcək.
+   Alternativ: emailinizi Claude-a yazın — o, əlavə edər (bu əməliyyat təsdiq pəncərəsi tələb etmir).
 
 ## 2. Supabase Auth ünvanı
 Authentication → URL Configuration:
