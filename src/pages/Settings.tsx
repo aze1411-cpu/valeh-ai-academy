@@ -21,6 +21,7 @@ export default function SettingsPage() {
   useEffect(() => setP(profile), [profile]);
   const [secretEdit, setSecretEdit] = useState<{ name: string; value: string } | null>(null);
   const [fireUrl, setFireUrl] = useState(""); const [repo, setRepo] = useState("aze1411-cpu/valeh-ai-academy-private");
+  const [claudeTrigger, setClaudeTrigger] = useState(false);
   const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string } | "down" | null>(null);
   const [backupBusy, setBackupBusy] = useState(false); const [restoreRes, setRestoreRes] = useState<unknown>(null); const [delOpen, setDelOpen] = useState(false); const [delText, setDelText] = useState("");
   const { data: integ, reload } = useAsync(async () => {
@@ -83,6 +84,7 @@ export default function SettingsPage() {
   };
   const secretSet = (n: string) => integ?.secrets.find((s) => s.name === n);
   const status = (pr: string) => integ?.settings.find((s) => s.provider === pr);
+  const claudePoll = status("claude")?.config.mode === "poll" && !claudeTrigger;
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
@@ -109,8 +111,19 @@ export default function SettingsPage() {
         {bridge === "down" && <div className="mb-4"><NotConfigured title="Bridge edge function deploy olunmayıb">Ayarları saxlaya bilərsiniz, amma real göndərmə bridge deploy olunandan sonra işləyəcək.</NotConfigured></div>}
         {bridge && bridge !== "down" && <div className="mb-4 rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-950"><div>Agent API URL: <code>{bridge.agent_api_url}</code></div><div>GitHub webhook URL: <code>{bridge.webhook_url}</code></div></div>}
         <section className="mb-5">
-          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude (scheduled task API trigger)</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge></div>
-          <div className="flex flex-wrap gap-2"><Input className="flex-1" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" value={fireUrl} onChange={(e) => setFireUrl(e.target.value.trim())} aria-label="Claude Fire URL" /><Button onClick={() => void saveConfig("claude", { fire_url: fireUrl })}>Saxla</Button></div>
+          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude (scheduled task)</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge>{claudePoll && <Badge tone="VERIFIED">tokensiz rejim</Badge>}</div>
+          {claudePoll ? (
+            <div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-950">
+              <p><b>Tokensiz rejim (token-less polling):</b> sayt sualı növbəyə qoyur, Claude planlı tapşırığı növbəni özü yoxlayıb cavab yazır. Token, API açarı və ödəniş yoxdur; Claude Pro limiti istifadə olunur.</p>
+              <p className="mt-1 text-xs text-zinc-500">Dərhal cavab lazımdırsa: Claude tətbiqi → Scheduled tasks → “Valeh AI Academy agent” → Run now.</p>
+              <div className="mt-2"><Button size="sm" variant="ghost" onClick={() => setClaudeTrigger(true)}>API trigger rejiminə keç</Button></div>
+            </div>
+          ) : (
+            <>
+              <div className="mb-2"><Button size="sm" onClick={() => void saveConfig("claude", { mode: "poll" })}>Tokensiz rejimi aktiv et (tövsiyə)</Button></div>
+              <div className="flex flex-wrap gap-2"><Input className="flex-1" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" value={fireUrl} onChange={(e) => setFireUrl(e.target.value.trim())} aria-label="Claude Fire URL" /><Button onClick={() => void saveConfig("claude", { fire_url: fireUrl })}>Saxla</Button></div>
+            </>
+          )}
           {status("claude")?.last_error && <div className="mt-1 text-xs text-red-600">{status("claude")?.last_error}</div>}
         </section>
         <section className="mb-5">

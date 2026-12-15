@@ -105,7 +105,8 @@ async function status(owner: string) {
   const { data: rows } = await svc.from("integration_settings").select("provider,status,last_verified_at,last_error").eq("owner_id", owner);
   const st = (p: string) => rows?.find((r) => r.provider === p);
   return {
-    claude: { fire_url_set: !!claudeCfg.fire_url, token_set: !!claudeTok, ready: !!claudeCfg.fire_url && !!claudeTok, ...st("claude") },
+    claude: { mode: claudeCfg.mode === "poll" ? "poll" : "trigger", fire_url_set: !!claudeCfg.fire_url, token_set: !!claudeTok,
+      ready: claudeCfg.mode === "poll" || (!!claudeCfg.fire_url && !!claudeTok), ...st("claude") },
     gpt: { repo: gptCfg.repo ?? null, token_set: !!ghTok, webhook_secret_set: !!hook, ready: !!gptCfg.repo && !!ghTok && !!hook, ...st("gpt") },
     gdrive: { status: "NOT_CONFIGURED", note: "Google OAuth client is not set up; use local export / private storage." },
     agent_api_url: AGENT_API_URL,
@@ -142,7 +143,13 @@ Deno.serve(async (req) => {
       const ids = Array.isArray(body.task_ids) ? body.task_ids.map(String).filter((x) => UUID_RE.test(x)).slice(0, 4) : [];
       if (!ids.length) return json(req, { error: "task_ids required" }, 400);
       const results = [];
+      const claudeMode = (await config(owner, "claude")).mode;
       for (const id of ids) {
+        if (claudeMode === "poll") {
+          // Token-less mode: Claude tasks stay QUEUED until the scheduled Claude task polls them.
+          const { data: tk } = await svc.from("agent_tasks").select("agent_id,status").eq("id", id).eq("owner_id", owner).maybeSingle();
+          if (tk?.agent_id === "claude") { results.push({ task_id: id, ok: true, queued: true, reason: "POLL_MODE", status: tk.status }); continue; }
+        }
         const { data: prep, error } = await svc.rpc("dispatch_prepare", { p_task_id: id, p_owner: owner });
         if (error) { results.push({ task_id: id, ok: false, reason: error.message }); continue; }
         if (!prep?.ok) { results.push({ task_id: id, ok: false, reason: prep?.reason, status: prep?.status }); continue; }

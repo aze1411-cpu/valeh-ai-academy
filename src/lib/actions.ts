@@ -9,9 +9,13 @@ export interface CommandResult { ok: boolean; title: string; detail?: string; da
 export async function dispatchTasks(taskIds: string[]): Promise<{ ok: boolean; note: string; results?: unknown[] }> {
   if (!taskIds.length) return { ok: true, note: "Göndəriləcək tapşırıq yoxdur." };
   try {
-    const r = await callBridge<{ results: Array<{ task_id: string; ok: boolean; reason?: string; status?: string }> }>({ action: "dispatch", task_ids: taskIds.slice(0, 4) });
+    const r = await callBridge<{ results: Array<{ task_id: string; ok: boolean; reason?: string; status?: string; queued?: boolean }> }>({ action: "dispatch", task_ids: taskIds.slice(0, 4) });
     const bad = r.results.filter((x) => !x.ok);
-    return { ok: bad.length === 0, note: bad.length ? bad.map((b) => `${b.reason ?? b.status}`).join(", ") : "Göndərildi (DISPATCHED).", results: r.results };
+    const polled = r.results.some((x) => x.ok && x.reason === "POLL_MODE");
+    const okNote = polled
+      ? "Növbədədir (QUEUED): Claude tokensiz rejimdə növbəti planlı yoxlamada cavab verəcək. Dərhal lazımdırsa Claude tətbiqində “Valeh AI Academy agent” → Run now."
+      : "Göndərildi (DISPATCHED).";
+    return { ok: bad.length === 0, note: bad.length ? bad.map((b) => `${b.reason ?? b.status}`).join(", ") : okNote, results: r.results };
   } catch (e) {
     return { ok: false, note: `Bridge əlçatan deyil — tapşırıq növbədə qalır (QUEUED). ${(e as Error).message}` };
   }

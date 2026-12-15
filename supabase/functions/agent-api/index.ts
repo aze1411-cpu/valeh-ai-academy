@@ -1,4 +1,5 @@
-// agent-api — called by the Claude cloud session (no JWT). Authorised only by the per-task capability token.
+// agent-api — called by the Claude cloud session (no JWT). Authorised by the per-task capability token,
+// or (action "poll", token-less mode) by the owner's narrow poll key, which only hands out the next QUEUED Claude task.
 import { json, readJson, serviceClient, TOKEN_RE, UUID_RE } from "../_shared/http.ts";
 
 const svc = serviceClient();
@@ -7,6 +8,14 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "method_not_allowed" }, 405);
   let b: Record<string, unknown>;
   try { b = await readJson(req, 256 * 1024); } catch (e) { return json(req, { error: String((e as Error).message) }, 400); }
+  if (b.action === "poll") {
+    // Token-less Claude mode: a scheduled Claude task asks for the oldest QUEUED task with its narrow poll key.
+    const key = String(b.key ?? "");
+    if (b.agent !== "claude" || !TOKEN_RE.test(key)) return json(req, { error: "invalid_poll_request" }, 400);
+    const { data, error } = await svc.rpc("agent_poll", { p_agent: "claude", p_key: key });
+    if (error) return json(req, { error: "poll_failed" }, 500);
+    return json(req, data, data?.ok ? 200 : 403);
+  }
   const taskId = String(b.task_id ?? "");
   const token = String(b.token ?? "");
   if (!UUID_RE.test(taskId) || !TOKEN_RE.test(token)) return json(req, { error: "invalid_task_or_token" }, 400);
