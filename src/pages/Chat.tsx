@@ -358,7 +358,9 @@ export default function Chat() {
                 <div className="mb-1 flex items-center gap-2 text-[11px] text-zinc-500">
                   <span className="font-semibold text-zinc-700 dark:text-zinc-300">{m.role === "user" ? "Valeh" : m.agent_id === "gpt" ? "GPT Work" : m.agent_id === "claude" ? "Claude" : "Sistem"}</span>
                   {m.mode && m.role === "user" && <Badge tone="QUEUED">{m.mode}</Badge>}
-                  {m.role === "assistant" && m.status === "partial" && <Badge tone="PARTIAL">qismən</Badge>}
+                  {m.role==="assistant" && m.metadata?.accepted===false && <Badge tone="BLOCKED">Gecikmiş cavab · qəbul edilmədi</Badge>}
+                  {["blocked","failed"].includes(m.status) && <Badge tone="BLOCKED">{m.status.toUpperCase()}</Badge>}
+                  {m.status === "partial" && <Badge tone="PARTIAL">qismən</Badge>}
                   <time>{fmtDateTime(m.created_at)}</time>
                 </div>
                 <div className={cx("max-w-full rounded-2xl px-4 py-2.5", m.role === "user" ? "bg-accent-600 text-white sm:max-w-[85%] [&_.prose-chat_a]:text-white" : "border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/60")}>

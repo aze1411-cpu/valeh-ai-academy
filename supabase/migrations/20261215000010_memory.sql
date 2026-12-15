@@ -74,7 +74,7 @@ begin
   select * into p from public.profiles where id = t.owner_id;
   budget := case when p.token_saver then least(p.context_budget_chars, 4000) else p.context_budget_chars end;
   if t.source_type='smoke_test' then
-    return jsonb_build_object('task',jsonb_build_object('id',t.id,'instructions',t.instructions,'role_hint','smoke_test','mode',t.mode));
+    return jsonb_build_object('task',jsonb_build_object('id',t.id,'source_type','smoke_test','instructions','Reply with one short AZ confirmation and the task ID.','role_hint','smoke_test','mode',t.mode));
   end if;
   select * into conv from public.conversations where id = t.conversation_id and owner_id=t.owner_id;
   select * into src from public.messages where id = t.source_message_id and owner_id=t.owner_id;
@@ -139,7 +139,7 @@ begin
     v_group:=v_group||jsonb_build_object('gpt_material',left(material,budget/3),'original_chars',length(material));
   end if;
   select content into summary from public.memory_entries where owner_id=t.owner_id and active and kind='summary'
-    and checkpoint_id=cp.id and author in ('gpt','claude') order by created_at desc limit 1;
+    and checkpoint_id in (select id from public.memory_checkpoints where owner_id=t.owner_id and version<=cp.version) and author in ('gpt','claude') order by created_at desc limit 1;
   result := jsonb_build_object(
     'task', jsonb_build_object('id', t.id, 'agent', t.agent_id, 'mode', t.mode, 'role_hint', t.role_hint, 'source_type', t.source_type,
                                'instructions',left(t.instructions,budget/4), 'route_reason', t.route_reason),

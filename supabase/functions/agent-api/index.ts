@@ -7,7 +7,11 @@ const svc = serviceClient();
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "method_not_allowed" }, 405);
   let b: Record<string, unknown>;
-  try { b = await readJson(req, 256 * 1024); } catch (e) { return json(req, { error: String((e as Error).message) }, 400); }
+  try {
+    b = await readJson(req, 256 * 1024);
+  } catch (e) {
+    return json(req, { error: String((e as Error).message) }, 400);
+  }
   if (b.action === "poll") {
     // Token-less Claude mode: a scheduled Claude task asks for the oldest QUEUED task with its narrow poll key.
     const key = String(b.key ?? "");
@@ -37,8 +41,15 @@ Deno.serve(async (req) => {
     }
     const arr = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max) : []);
     const { data, error } = await svc.rpc("agent_submit", {
-      p_task_id: taskId, p_token: token, p_status: status, p_content: content,
-      p_sources: arr(b.sources, 30).filter(x=>typeof x?.url==="string" && /^https:\/\/[^\s]+$/.test(x.url)).map(x=>({url:x.url.slice(0,2000),title:String(x.title??"").slice(0,200)})), p_terms: arr(b.terms, 30), p_memory: arr(b.memory, 20),
+      p_task_id: taskId,
+      p_token: token,
+      p_status: status,
+      p_content: content,
+      p_sources: arr(b.sources, 30).filter((x) => typeof x?.url === "string" && /^https:\/\/[^\s]+$/.test(x.url)).map(
+        (x) => ({ url: x.url.slice(0, 2000), title: String(x.title ?? "").slice(0, 200) }),
+      ),
+      p_terms: arr(b.terms, 30),
+      p_memory: arr(b.memory, 20),
     });
     if (error) return json(req, { error: "submit_failed" }, 500);
     return json(req, data, data?.ok ? 200 : 403);

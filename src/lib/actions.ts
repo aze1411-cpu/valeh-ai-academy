@@ -10,6 +10,7 @@ export async function dispatchTasks(taskIds: string[]): Promise<{ ok: boolean; n
   if (!taskIds.length) return { ok: true, note: "Göndəriləcək tapşırıq yoxdur." };
   try {
     const r = await callBridge<{ results: Array<{ task_id: string; ok: boolean; reason?: string; status?: string; queued?: boolean }> }>({ action: "dispatch", task_ids: taskIds.slice(0, 4) });
+    if(r.results.length!==Math.min(taskIds.length,4)) return {ok:false,note:"Göndəriş təsdiqlənmədi. Agentlər bölməsində növbəni yoxlayın."};
     const bad = r.results.filter((x) => !x.ok);
     const polled = r.results.some((x) => x.ok && x.reason === "POLL_MODE");
     const okNote = polled
@@ -17,7 +18,7 @@ export async function dispatchTasks(taskIds: string[]): Promise<{ ok: boolean; n
       : r.results.some(x=>x.reason==="waiting_for_gpt") ? "Claude GPT materialını gözləyir." : "Göndərildi (DISPATCHED).";
     return { ok: bad.length === 0, note: bad.length ? bad.map((b) => `${b.reason ?? b.status}`).join(", ") : okNote, results: r.results };
   } catch (e) {
-    return { ok: false, note: `Bridge əlçatan deyil — tapşırıq növbədə qalır (QUEUED). ${(e as Error).message}` };
+    return { ok: false, note: `Bridge cavab vermədi. Mesaj saxlanıldı. Agentlərdə QUEUED və göndəriş statusunu yoxlayın. ${(e as Error).message}` };
   }
 }
 

@@ -25,7 +25,7 @@ export default function SettingsPage() {
   const [appId,setAppId]=useState("");
   const [authorId,setAuthorId]=useState("");
   const [claudeTrigger, setClaudeTrigger] = useState(false);
-  const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string } | "down" | null>(null);
+  const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string;claude?:{token_set:boolean};gpt?:{token_set:boolean;webhook_secret_set:boolean} } | "down" | null>(null);
   const [client,setClient]=useState(driveClient);
   const [backupBusy, setBackupBusy] = useState(false); const [restoreRes, setRestoreRes] = useState<unknown>(null); const [delOpen, setDelOpen] = useState(false); const [delText, setDelText] = useState("");
   const { data: integ, error:setupError, reload } = useAsync(async () => {
@@ -39,7 +39,7 @@ export default function SettingsPage() {
     const ids=integ?.settings.find(x=>x.provider==="gpt")?.config;
     setAuthorId(ids?.author_id??"");setAppId(ids?.app_id??"");
   }, [integ]);
-  useEffect(() => { callBridge<{ agent_api_url: string; webhook_url: string }>({ action: "status" }).then(setBridge).catch(() => setBridge("down")); }, []);
+  useEffect(() => { callBridge<{ agent_api_url: string; webhook_url: string }>({ action: "status" }).then(setBridge).catch(() => setBridge("down")); }, [integ]);
 
   if (!p) return <div className="p-6"><Loading /></div>;
   const saveProfile = async () => {
@@ -92,14 +92,29 @@ export default function SettingsPage() {
     } catch (e) { toast(humanError(e), "err"); }
   };
   const deleteAll = async () => {
-    if (!userId) return;
-    const { data: files } = await supabase.storage.from("attachments").list(userId, { limit: 1000 });
-    if (files?.length) await supabase.storage.from("attachments").remove(files.map((f) => `${userId}/${f.name}`));
+    if (!userId || delText!=="HAMISINI SIL") return;
+    const bucket=supabase.storage.from("attachments");
+    const paths:string[]=[];
+    for(let offset=0;;offset+=100){
+      const {data,error}=await bucket.list(userId,{offset,limit:100});
+      if(error) return toast(humanError(error),"err");
+      paths.push(...data.map(f=>userId+"/"+f.name));
+      if(data.length<100) break;
+    }
     const { error } = await supabase.rpc("delete_my_data", { p_confirm: delText });
     if (error) return toast(humanError(error), "err");
+    for(let i=0;i<paths.length;i+=100){
+      const {error}=await bucket.remove(paths.slice(i,i+100));
+      if(error) return toast("Baza silindi, faylların silinməsi tamamlanmadı.","err");
+    }
     setDelOpen(false); toast("Bütün şəxsi məlumatlar silindi"); window.location.reload();
   };
-  const secretSet = (n: string) => integ?.secrets.find((s) => s.name === n);
+  const secretSet = (n:string) => {
+    const saved=integ?.secrets.find(s=>s.name===n);
+    if(saved||!bridge||bridge==="down") return saved;
+    const flag=n==="CLAUDE_ROUTINE_TOKEN"?bridge.claude?.token_set:n==="GITHUB_TOKEN"?bridge.gpt?.token_set:bridge.gpt?.webhook_secret_set;
+    return flag?{name:n,updated_at:""}:undefined;
+  };
   const status = (pr: string) => integ?.settings.find((s) => s.provider === pr);
   const claudePoll = status("claude")?.config.mode === "poll" && !claudeTrigger;
 
@@ -168,7 +183,7 @@ export default function SettingsPage() {
           <ul className="space-y-2">{SECRETS.map((s) => (
             <li key={s.name} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 p-2.5 dark:border-zinc-800">
               <KeyRound className="h-4 w-4 text-zinc-500 dark:text-zinc-400" /><div className="min-w-0 flex-1"><div className="text-sm">{s.label}</div><div className="text-[11px] text-zinc-500">{s.hint}</div></div>
-              {secretSet(s.name) ? <Badge tone="CONFIGURED">saxlanılıb · {fmtDateTime(secretSet(s.name)!.updated_at)}</Badge> : <Badge tone="NOT_CONFIGURED">yoxdur</Badge>}
+              {secretSet(s.name) ? <Badge tone="CONFIGURED">saxlanılıb · {secretSet(s.name)!.updated_at?fmtDateTime(secretSet(s.name)!.updated_at):"server"}</Badge> : <Badge tone="NOT_CONFIGURED">yoxdur</Badge>}
               <Button size="sm" onClick={() => setSecretEdit({ name: s.name, value: "" })}>{secretSet(s.name) ? "Dəyiş" : "Daxil et"}</Button>
             </li>))}</ul>
         </section>

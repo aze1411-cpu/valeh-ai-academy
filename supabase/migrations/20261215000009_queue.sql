@@ -49,9 +49,6 @@ begin
     if new.status in ('FAILED','BLOCKED','CANCELLED') then
       update public.agent_tasks set status='BLOCKED',status_reason='dependency:'||new.status
         where owner_id=new.owner_id and group_id=new.group_id and agent_id='claude' and status='QUEUED';
-    elsif new.status='QUEUED' and old.status in ('FAILED','BLOCKED') then
-      update public.agent_tasks set status='QUEUED',status_reason=null
-        where owner_id=new.owner_id and group_id=new.group_id and agent_id='claude' and status='BLOCKED' and status_reason like 'dependency:%';
     end if;
   end if;
   if new.status in ('FAILED','BLOCKED','CANCELLED') then
@@ -112,7 +109,7 @@ begin
   update public.agent_tasks set status = 'DISPATCHED', dispatched_at = now(), dispatch_count = dispatch_count + 1, provider_ref=null, finished_at=null, started_at=null, heartbeat_at=null, status_reason = null
    where id = t.id;
   update public.messages set status = 'dispatched' where id = t.source_message_id and status = 'queued';
-  return jsonb_build_object('ok', true, 'task_id', t.id, 'agent', t.agent_id, 'token', v_token, 'role_hint', t.role_hint);
+  return jsonb_build_object('ok', true, 'task_id', t.id, 'agent', t.agent_id, 'source_type',t.source_type,'token', v_token, 'role_hint', t.role_hint);
 end;
 $$;
 
@@ -145,6 +142,7 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'poll_mode_off');
   end if;
   update private.agent_poll_keys set last_used_at = now() where owner_id = v_owner and agent = p_agent;
+  perform pg_advisory_xact_lock(hashtextextended(v_owner::text,2));
   select t.id into v_task from public.agent_tasks t
    where t.owner_id = v_owner and t.agent_id = p_agent and t.status = 'QUEUED' and private.ready(t)
    order by t.created_at
