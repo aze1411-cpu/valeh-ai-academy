@@ -3,6 +3,7 @@ import { Download, KeyRound, ShieldAlert, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, toast } from "../components/ui";
 import { buildBackup, download, restoreZip, verifyBackupFile, type BackupFile } from "../lib/backup";
+import { CLAUDE_TASK_NAME, newPollKey, pollKeyHash, POLL_HEADER, POLL_HOST, type PollStatus } from "../lib/claudePro";
 import { callBridge, humanError, supabase } from "../lib/supabase";
 import { bakuDate, fmtDateTime } from "../lib/time";
 import { useAuth } from "../state/auth";
@@ -25,13 +26,16 @@ export default function SettingsPage() {
   const [appId,setAppId]=useState("");
   const [authorId,setAuthorId]=useState("");
   const [claudeTrigger, setClaudeTrigger] = useState(false);
+  const [newKey, setNewKey] = useState<string | null>(null); const [keyBusy, setKeyBusy] = useState(false);
   const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string;claude?:{token_set:boolean};gpt?:{token_set:boolean;webhook_secret_set:boolean} } | "down" | null>(null);
   const [client,setClient]=useState(driveClient);
   const [backupBusy, setBackupBusy] = useState(false); const [restoreRes, setRestoreRes] = useState<unknown>(null); const [delOpen, setDelOpen] = useState(false); const [delText, setDelText] = useState("");
   const { data: integ, error:setupError, reload } = useAsync(async () => {
     const [s, i] = await Promise.all([supabase.rpc("integration_secret_status"), supabase.from("integration_settings").select("*")]);
     for(const response of [s, i]) if(response.error) throw response.error;
-    return { secrets: (s.data ?? []) as Array<{ name: string; updated_at: string }>, settings: (i.data ?? []) as Array<{ provider: string; status: string; config: Record<string, string>; last_error: string | null; last_verified_at: string | null }> };
+    // Optional until migration 16 is live: an error here only hides the Pro-only status line.
+    const poll = await supabase.rpc("claude_poll_status");
+    return { poll: poll.error ? null : (poll.data as PollStatus), secrets: (s.data ?? []) as Array<{ name: string; updated_at: string }>, settings: (i.data ?? []) as Array<{ provider: string; status: string; config: Record<string, string>; last_error: string | null; last_verified_at: string | null }> };
   }, []);
   useEffect(() => {
     const c = integ?.settings.find((x) => x.provider === "claude")?.config.fire_url; if (c) {setFireUrl(c);setClaudeTrigger(false);}
@@ -53,6 +57,20 @@ export default function SettingsPage() {
     setSecretEdit(null);
     if (error) return toast(humanError(error), "err");
     toast("Gizli açar serverdə saxlanıldı (yalnız yazmaq olar, oxumaq olmaz)"); void reload();
+  };
+  const createPollKey = async () => {
+    setKeyBusy(true);
+    try {
+      const key = newPollKey();
+      const { error } = await supabase.rpc("set_claude_poll_key", { p_key_hash: await pollKeyHash(key) });
+      if (error) return toast(humanError(error), "err");
+      setNewKey(key); void reload();
+    } finally { setKeyBusy(false); }
+  };
+  const copyKey = async () => {
+    if (!newKey) return;
+    try { await navigator.clipboard.writeText(newKey); toast("Açar kopyalandı"); }
+    catch { toast("Kopyalamaq alınmadı: açarı sahədən əl ilə seçin", "err"); }
   };
   const saveConfig = async (provider: "claude" | "gpt", config: Record<string, string>) => {
     const { error } = await supabase.rpc("set_integration_config", { p_provider: provider, p_config: config });
@@ -116,15 +134,15 @@ export default function SettingsPage() {
     return flag?{name:n,updated_at:""}:undefined;
   };
   const status = (pr: string) => integ?.settings.find((s) => s.provider === pr);
-  const claudePoll = status("claude")?.config.mode === "poll" && !claudeTrigger;
+  const claudePoll = status("claude")?.config.mode === "poll";
 
   const missing = [
     bridge==="down" && "Bridge bağlantısını yoxlayın. Serverə çatmaq olmadı.",
-    claudePoll ? "Claude polling üçün ayrıca işçi və məhdud açar tələb olunur. Avtomatik yoxlama təsdiqlənməyib." :
-      !status("claude")?.config.fire_url && "Claude üçün Fire URL-i saxlayın.",
+    !integ?.poll?.key_set ? "Claude Pro üçün açar yaradın və onu Claude mühitinə network secret kimi əlavə edin." :
+      !integ.poll.last_used_at && "Claude hələ növbəni yoxlamayıb: network secret-i yoxlayın, sonra Claude tətbiqində Run now edin.",
     !status("gpt")?.config.repo && "GPT üçün private repo seçin.",
     (!status("gpt")?.config.app_id || !status("gpt")?.config.author_id) && "GitHub App və müəllif ID-lərini imzalı sınaq hadisəsi ilə təsdiqləyin.",
-    ...SECRETS.filter(x=>!secretSet(x.name)&&!(x.name==="CLAUDE_ROUTINE_TOKEN"&&claudePoll)).map(x=>x.label+" daxil edin."),
+    ...SECRETS.filter(x=>!secretSet(x.name)&&x.name!=="CLAUDE_ROUTINE_TOKEN").map(x=>x.label+" daxil edin."),
   ].filter(Boolean);
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
@@ -154,20 +172,22 @@ export default function SettingsPage() {
         {bridge === "down" && <div className="mb-4"><NotConfigured title="Bridge əlçatan deyil">Ayarları saxlaya bilərsiniz, amma real göndərmə bridge deploy olunandan sonra işləyəcək.</NotConfigured></div>}
         {bridge && bridge !== "down" && <div className="mb-4 break-all rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-950"><div>Agent API URL: <code>{bridge.agent_api_url}</code></div><div>GitHub webhook URL: <code>{bridge.webhook_url}</code></div></div>}
         <section className="mb-5">
-          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude (scheduled task)</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge>{claudePoll && <Badge tone="CONFIGURED">polling</Badge>}</div>
-          {claudePoll ? (
-            <div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-950">
-              <p><b>Tokensiz rejim (token-less polling):</b> sayt sualı növbəyə qoyur, işçi ayrıca qurulmalıdır. Boş növbə üçün Claude sessiyasını planlaşdırmayın.</p>
-              <p className="mt-1 text-xs text-zinc-500">Dərhal cavab lazımdırsa: Claude tətbiqi → Scheduled tasks → “Valeh AI Academy agent” → Run now.</p>
-              <div className="mt-2"><Button size="sm" variant="ghost" onClick={() => setClaudeTrigger(true)}>API trigger rejiminə keç</Button></div>
-            </div>
-          ) : (
-            <>
-              <div className="mb-2"><Button size="sm" onClick={() => void saveConfig("claude", { mode: "poll" })}>Əl ilə polling rejiminə keç</Button></div>
-              <div className="flex flex-wrap gap-2"><Input className="flex-1" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" value={fireUrl} onChange={(e) => setFireUrl(e.target.value.trim())} aria-label="Claude Fire URL" /><Button onClick={() => void saveConfig("claude", { fire_url: fireUrl })}>Saxla</Button></div>
-            </>
-          )}
+          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude · yalnız Claude Pro abunəliyi</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge>{claudePoll && <Badge tone="CONFIGURED">Pro polling</Badge>}</div>
+          <div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-950">
+            <p>Claude yalnız sizin <b>Claude Pro</b> abunəliyiniz daxilində işləyir: ödənişli Anthropic API açarı yoxdur. Sayt sualı növbəyə (queue) qoyur, Claude scheduled task “{CLAUDE_TASK_NAME}” növbəni yoxlayır və cavabı bura yazır.</p>
+            <ul className="mt-2 space-y-0.5 text-xs">
+              <li>Açar (poll key): {integ?.poll?.key_set ? <>saxlanılıb · {integ.poll.created_at ? fmtDateTime(integ.poll.created_at) : ""}</> : "yoxdur"}</li>
+              <li>Claude son yoxlama: {integ?.poll?.last_used_at ? fmtDateTime(integ.poll.last_used_at) : "hələ yoxdur"}</li>
+            </ul>
+            <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="primary" loading={keyBusy} onClick={() => void createPollKey()}><KeyRound className="h-4 w-4" />{integ?.poll?.key_set ? "Açarı yenilə" : "Claude açarı yarat"}</Button></div>
+            <p className="mt-2 text-xs text-zinc-500">Dərhal cavab lazımdırsa: Claude tətbiqi → Scheduled tasks → “{CLAUDE_TASK_NAME}” → Run now. Pro limiti dolanda Claude növbəti limit pəncərəsinə qədər cavab vermir; claude.ai/settings/usage-də “usage credits” (extra usage) söndürülü qalsın, belə olduqda heç bir əlavə ödəniş olmur.</p>
+          </div>
           {status("claude")?.last_error && <div className="mt-1 text-xs text-red-600">{status("claude")?.last_error}</div>}
+          <details className="mt-2 text-xs" open={claudeTrigger} onToggle={(e) => setClaudeTrigger((e.target as HTMLDetailsElement).open)}>
+            <summary className="cursor-pointer text-zinc-500">API trigger rejimi (istifadə olunmur)</summary>
+            <p className="my-2 text-zinc-500">Bu rejim Claude tapşırığını Fire URL və token ilə dərhal başladır. Sahibin qərarı ilə Claude yalnız Pro polling ilə işləyir.</p>
+            <div className="flex flex-wrap gap-2"><Input className="flex-1" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" value={fireUrl} onChange={(e) => setFireUrl(e.target.value.trim())} aria-label="Claude Fire URL" /><Button onClick={() => void saveConfig("claude", { fire_url: fireUrl })}>Saxla</Button></div>
+          </details>
         </section>
         <section className="mb-5">
           <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">GPT Work (private repo PR hadisəsi)</h3><Badge>{status("gpt")?.status ?? "NOT_CONFIGURED"}</Badge></div>
@@ -180,7 +200,7 @@ export default function SettingsPage() {
         </section>
         <section>
           <h3 className="mb-2 text-sm font-semibold">Gizli açarlar (write-only)</h3>
-          <ul className="space-y-2">{SECRETS.map((s) => (
+          <ul className="space-y-2">{SECRETS.filter((s) => s.name !== "CLAUDE_ROUTINE_TOKEN" || claudeTrigger).map((s) => (
             <li key={s.name} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 p-2.5 dark:border-zinc-800">
               <KeyRound className="h-4 w-4 text-zinc-500 dark:text-zinc-400" /><div className="min-w-0 flex-1"><div className="text-sm">{s.label}</div><div className="text-[11px] text-zinc-500">{s.hint}</div></div>
               {secretSet(s.name) ? <Badge tone="CONFIGURED">saxlanılıb · {secretSet(s.name)!.updated_at?fmtDateTime(secretSet(s.name)!.updated_at):"server"}</Badge> : <Badge tone="NOT_CONFIGURED">yoxdur</Badge>}
@@ -219,6 +239,20 @@ export default function SettingsPage() {
           <Input type="password" autoComplete="off" spellCheck={false} value={secretEdit?.value ?? ""} onChange={(e) => setSecretEdit(secretEdit && { ...secretEdit, value: e.target.value })} />
         </Field>
         <Button className="mt-3" variant="primary" disabled={(secretEdit?.value.length ?? 0) < 16} onClick={() => void saveSecret()}>Saxla</Button>
+      </Modal>
+      <Modal open={!!newKey} onClose={() => setNewKey(null)} title="Claude açarı (bir dəfə göstərilir)" wide>
+        <div className="space-y-3 text-sm">
+          <p>Bu açar yalnız Claude-un növbədəki növbəti sualı götürməsinə icazə verir. Saytda yalnız onun SHA-256 izi saxlanılıb; açarı bir daha göstərmək mümkün deyil.</p>
+          <div className="flex flex-wrap gap-2"><Input readOnly value={newKey ?? ""} aria-label="Claude poll key" className="flex-1 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} /><Button variant="primary" onClick={() => void copyKey()}>Kopyala</Button></div>
+          <ol className="ml-5 list-decimal space-y-1">
+            <li>claude.ai/code → Claude mühiti (cloud environment) <b>Default</b> → ⚙ (edit) → <b>Network secrets</b> → <b>Add secret</b>.</li>
+            <li>Allowed websites: <code>{POLL_HOST}</code></li>
+            <li>Header name: <code>{POLL_HEADER}</code> · Prefix: boş (Bearer sözünü silin) · Value: kopyaladığınız açar.</li>
+            <li><b>Add</b> düyməsini basın. Sonra Claude tətbiqində “{CLAUDE_TASK_NAME}” → Run now.</li>
+          </ol>
+          <p className="text-xs text-zinc-500">Açarı söhbətə, repoya və ya tapşırıq mətninə yapışdırmayın. Yeni açar köhnəsini dərhal etibarsız edir.</p>
+          <div className="flex justify-end"><Button onClick={() => setNewKey(null)}>Bağla</Button></div>
+        </div>
       </Modal>
       <Modal open={!!restoreRes} onClose={() => setRestoreRes(null)} title="Bərpa nəticəsi" wide><pre className="max-h-[60vh] overflow-auto rounded bg-zinc-100 p-3 text-xs dark:bg-zinc-950">{JSON.stringify(restoreRes, null, 2)}</pre></Modal>
       <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Bütün məlumatları sil">

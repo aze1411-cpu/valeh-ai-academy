@@ -1,20 +1,22 @@
 # Yalnız sahibin təsdiqləri
 
-**Əvvəlcə 1-ci addım kifayətdir.** Qalanları texniki yeniləmə tətbiq edildikdən sonra yalnız Ayarlarda çatışmayan hissələr üçün edin. Heç bir açarı söhbətə, GitHub şərhinə və ya repoya yazmayın.
+**Əvvəlcə 2-ci addım (Claude) kifayətdir.** GPT və Drive istəyə bağlıdır. Heç bir açarı söhbətə, GitHub şərhinə və ya repoya yazmayın.
 
-## 1. Academy bazasına giriş
+## 1. Academy bazası — tamamlandı
 
-[Supabase layihəsini açın](https://supabase.com/dashboard/project/rzuyhszgeipizwnbsfrf). Sağ yuxarıdakı hesab menyusundan məhz bu layihəni görən hesabı seçin. [ChatGPT tətbiqləri](https://chatgpt.com/#settings/Connectors) → **Supabase → Manage** bölməsində əlaqəni yoxlayın. Lazımdırsa **Disconnect** və **Connect** ilə düzgün hesabı yenidən bağlayın. Başqa layihələr üçün yeni icazə verməyin. Təşkilat seçimi çıxarsa Academy olan təşkilatı seçin. Yalnız geniş giriş təklif olunursa dayanıb bunu bildirin.
+Miqrasiyalar 1–16 canlı bazada tətbiq olunub (9–15 sahib tərəfindən SQL Editor-da, 2026-12-15; yoxlama: 17 kurs, 138 modul, 307 dərs). Əlavə addım lazım deyil.
 
-Səbəb — cari bağlantı layihəyə icazə vermədi. Uğur meyarı — həmin ID ilə layihə açılır və agent onu oxuya bilir. Bir dəfə, 0 AZN. Bundan sonra texniki yoxlama və tətbiq üçün hesaba girişin açıldığını bildirmək kifayətdir. İstehsala buraxılışı ayrıca təsdiqləyin. SQL yazmağa ehtiyac yoxdur.
+## 2. Claude — yalnız Claude Pro abunəliyi (API yoxdur)
 
-## 2. Claude üçün yalnız şəxsi hesabda olan icazə
+1. [claude.ai/settings/usage](https://claude.ai/settings/usage) → **usage credits / extra usage** söndürülü olsun. Belə olduqda Pro limiti dolanda heç bir ödəniş olmur, Claude sadəcə limit yenilənənə qədər gözləyir.
+2. [Ayarlar](https://aze1411-cpu.github.io/valeh-ai-academy/#/settings) → **Claude · yalnız Claude Pro abunəliyi → Claude açarı yarat → Kopyala**. Açar bir dəfə göstərilir.
+3. [claude.ai/code](https://claude.ai/code) → bulud mühiti **Default** → ⚙ → **Network secrets → Add secret**:
+   - Allowed websites: `rzuyhszgeipizwnbsfrf.supabase.co`
+   - Header name: `X-Academy-Poll-Key`, Prefix: boş (Bearer sözünü silin)
+   - Value: kopyaladığınız açar → **Add**
+4. Claude tətbiqi → Scheduled tasks → **Valeh AI Academy · Claude Pro → Run now**. Ayarlarda “Claude son yoxlama” vaxtı görünməlidir.
 
-[İstifadə limitləri](https://claude.ai/settings/usage) bölməsində əlavə ödənişi bağlı saxlayın. [Claude Code](https://claude.ai/code) → **Scheduled tasks** və ya **Routines** → **Valeh AI Academy agent** → **API trigger**. Mövcuddursa həmin işi açın, ikincisini yaratmayın. Təlimatın [Claude mətni](AI_BRIDGE.md#claude) ilə uyğunluğunu yoxlayın. Vaxt cədvəli əlavə etməyin.
-
-**Generate token** yalnız açar yoxdursa lazımdır. Göstərilən **Fire URL** ünvanını [Ayarlar](https://aze1411-cpu.github.io/valeh-ai-academy/#/settings) → **Claude Fire URL → Saxla**, açarı **Gizli açarlar → Claude scheduled task API token → Daxil et → Saxla** sahəsinə qoyun. Polling görünürsə əvvəl **API trigger rejiminə keç** seçin. Anthropic Console üçün ödənişli API açarı yaratmayın.
-
-Səbəb — yalnız bu işə başlamaq icazəsi. [AI agentləri](https://aze1411-cpu.github.io/valeh-ai-academy/#/agents) → **Claude → Real test**. Həm cavab, həm COMPLETED, həm də son uğurlu cavab tarixi görünməlidir. Birdəfəlikdir, açar ləğv ediləndə yenilənir. Pro limitindən istifadə edir. API trigger görünmürsə və ya kredit istənirsə dayanmaq lazımdır.
+Açarı söhbətə, repoya, tapşırıq mətninə yazmayın. Anthropic Console API açarı yaratmayın. Bir dəfə, 0 AZN.
 
 ## 3. GPT Work üçün hadisə və GitHub icazələri
 

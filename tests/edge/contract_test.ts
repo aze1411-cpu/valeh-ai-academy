@@ -110,6 +110,17 @@ Deno.test("GPT creates a draft only in the selected private repository", async (
   assert.equal(pr.body.head, "academy-gpt/" + id);
   assert.equal(pr.body.base, "main");
 });
+Deno.test("agent-api takes the Pro-only poll key from the X-Academy-Poll-Key header", async () => {
+  calls.length = 0;
+  const k = "c".repeat(64);
+  assert.equal((await agent(request({ action: "poll", agent: "claude" }))).status, 400);
+  assert.equal((await agent(request({ action: "poll", agent: "gpt" }, { "x-academy-poll-key": k }))).status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal((await agent(request({ action: "poll", agent: "claude" }, { "x-academy-poll-key": k }))).status, 200);
+  const polls = calls.filter((c) => c.url.endsWith("/agent_poll"));
+  assert.equal(polls.length, 1);
+  assert.equal(polls[0].body.p_key, k);
+});
 Deno.test("agent-api requires explicit status and leaves verification to the transaction", async () => {
   calls.length = 0;
   const b = { action: "submit", task_id: id, token: "a".repeat(64), content: "reason" };

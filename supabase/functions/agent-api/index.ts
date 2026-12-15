@@ -1,5 +1,5 @@
 // agent-api — called by the Claude cloud session (no JWT). Authorised by the per-task capability token,
-// or (action "poll", token-less mode) by the owner's narrow poll key, which only hands out the next QUEUED Claude task.
+// or (action "poll", Claude Pro-only mode) by the owner's narrow poll key, which only hands out the next QUEUED Claude task.
 import { json, readJson, serviceClient, TOKEN_RE, UUID_RE } from "../_shared/http.ts";
 
 const svc = serviceClient();
@@ -13,8 +13,10 @@ Deno.serve(async (req) => {
     return json(req, { error: String((e as Error).message) }, 400);
   }
   if (b.action === "poll") {
-    // Token-less Claude mode: a scheduled Claude task asks for the oldest QUEUED task with its narrow poll key.
-    const key = String(b.key ?? "");
+    // Claude Pro-only mode: a scheduled Claude task asks for the oldest QUEUED task with its narrow poll key.
+    // The key normally arrives as the X-Academy-Poll-Key header, added by the Claude cloud environment's
+    // network secret, so it is never part of the task prompt. A key in the body is still accepted.
+    const key = String(b.key ?? req.headers.get("x-academy-poll-key") ?? "").trim();
     if (b.agent !== "claude" || !TOKEN_RE.test(key)) return json(req, { error: "invalid_poll_request" }, 400);
     const { data, error } = await svc.rpc("agent_poll", { p_agent: "claude", p_key: key });
     if (error) return json(req, { error: "poll_failed" }, 500);

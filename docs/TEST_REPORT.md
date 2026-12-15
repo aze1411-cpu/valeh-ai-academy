@@ -29,3 +29,22 @@ Playwright Chromium yükləməsi mühitdə alınmadı. Sistem Chromium ilə prod
 | I · bərpa | SQL export / silmə / bərpa yalnız müvəqqəti bazada, PDF baytları ilə ZIP və mock Storage, pozulma və konflikt rəddi | Supabase Storage və Drive NOT RUN |
 
 Yekun canlı təsdiq üçün agent başına bir zərərsiz test, bir BOTH dərsi, dönən mesajın eyni PR və ya task ilə əlaqəsi, Realtime, yeni sessiya və şəxsi faylla bərpa ayrıca ölçülməlidir. İstehsalda silmə sınağı aparılmır.
+
+## Canlı yoxlama · 2026-12-15 axşam (Bakı vaxtı)
+
+Lokal (bu commit): typecheck keçdi · vitest 42/42 · SQL 174 PASS, 0 FAIL (1–16 + 9–16 təkrar tətbiq) · Deno check + edge 5/5 · build keçdi · e2e 22 keçdi, 2 skip · secret scan 0.
+
+| Yoxlama | Nəticə |
+|---|---|
+| Miqrasiya 9–15 canlı | PASS — sahib SQL Editor-da işlətdi; learning/summary/expire funksiyaları və poll kilidi true, kurs 17, modul 138, dərs 307 |
+| Miqrasiya 16 (Claude Pro-only) canlı | PASS — `set_claude_poll_key`, `claude_poll_status`: anon icra edə bilmir, authenticated edə bilir (sahib yoxlaması funksiyanın içində) |
+| Edge deploy (main versiyası) | agent-api v4, github-webhook v2, bridge v2, hamısında verify_jwt=false və kodda yoxlama |
+| agent-api saxta capability | 403 invalid_or_expired_token |
+| agent-api poll açarsız / saxta başlıq açarı | 400 invalid_poll_request / 403 invalid_key |
+| bridge JWT-siz, saxta JWT, publishable açar JWT kimi | 401 / 401 / 401 |
+| github-webhook imzasız / səhv imza | 401 / 401 |
+| CORS yad origin | yalnız `https://aze1411-cpu.github.io` qaytarılır |
+| Security Advisor | anon üçün SECURITY DEFINER funksiya yoxdur. 0029 (authenticated) 20 funksiya: hamısı `require_owner` və ya `auth.uid()` ilə qorunur, bilərəkdəndir. Leaked password protection yalnız Supabase Pro planında var — 0 AZN qaydasına görə açılmır |
+| Claude Pro polling real sınağı | NOT RUN — sahib açarı Default mühitinə network secret kimi əlavə edəndən sonra |
+| GPT Work | NOT CONFIGURED — sahibin GitHub token, webhook secret və ChatGPT task addımları lazımdır |
+| Google Drive | NOT CONFIGURED — sahibin OAuth Client ID-si lazımdır |

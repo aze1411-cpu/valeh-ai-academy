@@ -119,3 +119,20 @@ test("Settings shows missing setup, hides credentials and offers local ZIP",asyn
   await page.getByRole("button",{name:"Daxil et",exact:true}).first().click();
   await expect(page.locator('input[type=password]')).toHaveAttribute("autocomplete","off");
 });
+
+test("Claude Pro key is created in the browser, only its hash leaves, shown once with network-secret steps", async ({ page }) => {
+  const state = await mockSupabase(page);
+  await page.goto("./#/settings");
+  await expect(page.getByText(/yalnız Claude Pro abunəliyi/).first()).toBeVisible();
+  await expect(page.getByLabel("Claude Fire URL")).toBeHidden();
+  await page.getByRole("button", { name: "Claude açarı yarat" }).click();
+  const key = await page.getByLabel("Claude poll key").inputValue();
+  expect(key).toMatch(/^[0-9a-f]{64}$/);
+  const call = state.rpcCalls.find((c) => c.name === "set_claude_poll_key");
+  const hash = (call?.body as { p_key_hash?: string } | undefined)?.p_key_hash ?? "";
+  expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  expect(hash).not.toBe(key);
+  expect(JSON.stringify(state.rpcCalls)).not.toContain(key);
+  await expect(page.getByText("X-Academy-Poll-Key").first()).toBeVisible();
+  await expect(page.getByText("rzuyhszgeipizwnbsfrf.supabase.co").first()).toBeVisible();
+});
