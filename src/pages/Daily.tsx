@@ -27,7 +27,7 @@ export default function Daily() {
       supabase.from("courses").select("id,title").order("title"),
       supabase.from("lesson_progress").select("lesson_id,percent,lessons(title)").eq("status", "in_progress").order("updated_at", { ascending: false }).limit(3),
     ]);
-    if (p.error) throw p.error;
+    for(const response of [p, hist, courses, cont]) if(response.error) throw response.error;
     return { plan: p.data as DailyPlan | null, hist: (hist.data ?? []) as Array<Pick<DailyPlan, "plan_date" | "items" | "is_rest_day">>, courses: (courses.data ?? []) as Pick<Course, "id" | "title">[],
       cont: (cont.data ?? []) as unknown as Array<{ lesson_id: string; percent: number; lessons: { title: string } | null }> };
   }, [today]);

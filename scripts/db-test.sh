@@ -16,6 +16,12 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   echo "migrate: $(basename "$f")"
   "${PSQL[@]}" -f "$f" >/dev/null
 done
+# Rehearse an upgrade with incomplete migration history. The original baseline is never replayed.
+"${PSQL[@]}" -f "$ROOT/supabase/owner/preflight.sql" >/dev/null
+for f in "$ROOT"/supabase/migrations/202612150000{09,1[0-5]}_*.sql; do
+  echo "reapply: $(basename "$f")"
+  "${PSQL[@]}" -f "$f" >/dev/null
+done
 status=0
 for t in "$ROOT"/supabase/tests/[1-9]*.sql; do
   [ -e "$t" ] || continue

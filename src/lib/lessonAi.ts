@@ -34,11 +34,14 @@ export async function sendLessonAction(action: LessonAction, lesson: Lesson, cou
   }
   const p = lessonPrompt(action, lesson, course);
   const r = routeMessage(p.text, p.mode);
-  const { data, error } = await supabase.rpc("enqueue_message", {
+  const {data,error} = action==="both" || action==="gpt_material" ? await supabase.rpc("enqueue_learning",{
+    p_conversation_id:convId,p_content:p.text,p_url:lesson.video_url??lesson.notes_url,p_lesson_id:lesson.id,p_both:action==="both",
+  }) : await supabase.rpc("enqueue_message", {
     p_conversation_id: convId, p_content: p.text, p_mode: p.mode, p_agents: r.agents, p_route_reason: `lesson:${action}`,
     p_client_msg_id: crypto.randomUUID(), p_role_hints: r.roleHints, p_metadata: { lesson_id: lesson.id, lesson_action: action },
   });
   if (error) throw error;
+  if(data.duplicate) return {conversationId:data.conversation_id??convId,note:"Əvvəlki dərs açıldı. Təkrar AI çağırışı edilmədi."};
   const d = await dispatchTasks((data as { task_ids: string[] }).task_ids ?? []);
   return { conversationId: convId, note: d.note };
 }

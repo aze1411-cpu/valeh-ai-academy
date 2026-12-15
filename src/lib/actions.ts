@@ -10,14 +10,15 @@ export async function dispatchTasks(taskIds: string[]): Promise<{ ok: boolean; n
   if (!taskIds.length) return { ok: true, note: "Göndəriləcək tapşırıq yoxdur." };
   try {
     const r = await callBridge<{ results: Array<{ task_id: string; ok: boolean; reason?: string; status?: string; queued?: boolean }> }>({ action: "dispatch", task_ids: taskIds.slice(0, 4) });
+    if(r.results.length!==Math.min(taskIds.length,4)) return {ok:false,note:"Göndəriş təsdiqlənmədi. Agentlər bölməsində növbəni yoxlayın."};
     const bad = r.results.filter((x) => !x.ok);
     const polled = r.results.some((x) => x.ok && x.reason === "POLL_MODE");
     const okNote = polled
-      ? "Növbədədir (QUEUED): Claude tokensiz rejimdə növbəti planlı yoxlamada cavab verəcək. Dərhal lazımdırsa Claude tətbiqində “Valeh AI Academy agent” → Run now."
-      : "Göndərildi (DISPATCHED).";
+      ? "Növbədədir (QUEUED): Claude işçisinin növbəni yoxlaması gözlənilir. Dərhal lazımdırsa Claude tətbiqində “Valeh AI Academy agent” → Run now."
+      : r.results.some(x=>x.reason==="waiting_for_gpt") ? "Claude GPT materialını gözləyir." : "Göndərildi (DISPATCHED).";
     return { ok: bad.length === 0, note: bad.length ? bad.map((b) => `${b.reason ?? b.status}`).join(", ") : okNote, results: r.results };
   } catch (e) {
-    return { ok: false, note: `Bridge əlçatan deyil — tapşırıq növbədə qalır (QUEUED). ${(e as Error).message}` };
+    return { ok: false, note: `Bridge cavab vermədi. Mesaj saxlanıldı. Agentlərdə QUEUED və göndəriş statusunu yoxlayın. ${(e as Error).message}` };
   }
 }
 
@@ -56,8 +57,7 @@ export async function runCommand(cmd: Command, owner: string): Promise<CommandRe
     case "BACKUP": {
       const b = await buildBackup(owner);
       const day = bakuDate();
-      download(`valeh-ai-academy-backup-${day}.json`, b.json);
-      download(`valeh-ai-academy-export-${day}.md`, b.markdown, "text/markdown");
+      download(`valeh-ai-academy-backup-${day}.zip`, b.zip);
       return { ok: b.manifestOk, title: b.manifestOk ? "Backup yükləndi — sayılar server manifesti ilə uyğundur" : "Backup yükləndi, amma sayılar manifestlə uyğun deyil", detail: `SHA-256: ${b.sha256.slice(0, 16)}…`, data: b.counts };
     }
     case "YENI_SESSIYA": {

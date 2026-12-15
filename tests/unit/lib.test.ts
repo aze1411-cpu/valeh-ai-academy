@@ -136,3 +136,20 @@ describe("content data", () => {
     expect(q[0]).toMatchObject({ q: "len(\"ab\")?", options: ["1", "2", "3"], answer: 1, explanation: "iki hərf" });
   });
 });
+
+describe("Colloquial AZ routing",()=>{
+  it.each([["arasdir","research"],["tercume et","translation"],["konspekt hazirla","notes_az"],["sertifikat tap","certificates"]])("%s → GPT", (input,role)=>{
+    expect(routeMessage(input,"AUTO").roleHints.gpt).toBe(role);
+  });
+  it.each([["izah ele","tutor"],["oyret","tutor"],["meni imtahan ele","exam_simulation"]])("%s → Claude",(input,role)=>{
+    expect(routeMessage(input,"AUTO").roleHints.claude).toBe(role);
+  });
+  it("uses the sequential workflow for a playlist but rejects credentials and lookalikes",()=>{
+    const url="https://www.youtube.com/playlist?list=PLhQjrBD2T3817j24-GogXmWqO5Q5vYy0V";
+    expect(routeMessage(url,"AUTO").agents).toEqual(["gpt","claude"]);
+    expect(routeMessage(url,"GPT").agents).toEqual(["gpt"]);
+    expect(parseYouTube(url.replace("www.","bad@www.")).playlistId).toBeNull();
+    expect(parseYouTube(url.replace(".com/",".com.invalid/")).playlistId).toBeNull();
+    expect(parseCommand("GÜNÜ BİTİR")).toBe("GUNU_BITIR");
+  });
+});

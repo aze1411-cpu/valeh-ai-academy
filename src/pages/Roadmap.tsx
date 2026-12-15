@@ -26,12 +26,12 @@ export default function Roadmap() {
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
       <PageHeader title="Təhsil planı" en="6-month roadmap" desc="Məqsəd: Applied AI / AI Automation Engineer. Keçid məcburi deyil — özünüzü hazır hiss edəndə növbəti aya keçin." />
-      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-6" role="tablist" aria-label="Aylar">
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label="Aylar">
         {ROADMAP.map((x) => (
-          <button key={x.month} role="tab" aria-selected={open === x.month} onClick={() => setOpen(x.month)}
+          <button key={x.month} aria-pressed={open === x.month} onClick={() => setOpen(x.month)}
             className={cx("rounded-xl border px-3 py-2 text-left text-xs transition", open === x.month ? "border-accent-500 bg-accent-50 dark:bg-accent-500/10" : "border-zinc-200 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900")}>
             <div className="flex items-center justify-between font-semibold">Ay {x.month}{x.month < cur && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}{x.month === cur && <Badge tone="RUNNING">indi</Badge>}</div>
-            <div className="mt-0.5 line-clamp-2 text-zinc-500">{x.title}</div>
+            <div className="mt-0.5 line-clamp-2 text-zinc-700 dark:text-zinc-300">{x.title}</div>
           </button>
         ))}
       </div>
@@ -39,7 +39,7 @@ export default function Roadmap() {
         <h2 className="text-lg font-semibold">Ay {m.month}: {m.title}</h2>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{m.goal}</p>
         <div className="mt-4 grid gap-5 md:grid-cols-2">
-          <section><h3 className="mb-2 text-sm font-semibold">Kurslar</h3><ul className="space-y-1 text-sm">{m.courses.map((s) => { const c = data?.find((x) => x.slug === s); return <li key={s}>{c ? <Link to={`/courses/${c.id}`} className="text-accent-600 hover:underline">{c.title}</Link> : <span className="text-zinc-500">{s} (kataloqda yoxdur)</span>}{c && <a href={c.official_url} target="_blank" rel="noopener noreferrer" className="ml-1 inline-block align-middle text-zinc-500 dark:text-zinc-400"><ExternalLink className="h-3 w-3" /></a>}</li>; })}</ul></section>
+          <section><h3 className="mb-2 text-sm font-semibold">Kurslar</h3><ul className="space-y-1 text-sm">{m.courses.map((s) => { const c = data?.find((x) => x.slug === s); return <li key={s}>{c ? <Link to={`/courses/${c.id}`} className="text-accent-600 hover:underline">{c.title}</Link> : <span className="text-zinc-500">{s} (kataloqda yoxdur)</span>}{c && <a aria-label={c.title+" — rəsmi səhifə"} href={c.official_url} target="_blank" rel="noopener noreferrer" className="ml-1 inline-block align-middle text-zinc-500 dark:text-zinc-400"><ExternalLink className="h-3 w-3" /></a>}</li>; })}</ul></section>
           <section><h3 className="mb-2 text-sm font-semibold">Mövzular</h3><div className="flex flex-wrap gap-1.5">{m.topics.map((t) => <span key={t} className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">{t}</span>)}</div></section>
           <section><h3 className="mb-2 text-sm font-semibold">Həftəlik plan</h3><ol className="list-decimal space-y-1 pl-5 text-sm">{m.weekly.map((w) => <li key={w}>{w}</li>)}</ol></section>
           <section><h3 className="mb-2 text-sm font-semibold">Gündəlik</h3><p className="text-sm text-zinc-600 dark:text-zinc-400">{profile?.daily_minutes ?? 180} dəq: Python 25% · AI 30% · Praktika 25% · İngilis 20%. Bazar — istirahət/təkrar.</p></section>

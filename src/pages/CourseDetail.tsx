@@ -21,7 +21,7 @@ export default function CourseDetail() {
       supabase.from("lessons").select("*").eq("course_id", id!).order("position"),
       supabase.from("lesson_progress").select("*"),
     ]);
-    if (c.error) throw c.error;
+    for(const response of [c, m, l, p]) if(response.error) throw response.error;
     return { course: c.data as Course, modules: (m.data ?? []) as Module[], lessons: (l.data ?? []) as Lesson[], progress: (p.data ?? []) as LessonProgress[] };
   }, [id]);
   if (loading) return <div className="p-6"><Loading /></div>;
@@ -46,7 +46,7 @@ export default function CourseDetail() {
           Akademik dürüstlük: rəsmi tapşırıqları AI həll etmir. <a className="underline" href={c.academic_policy_url} target="_blank" rel="noopener noreferrer">Rəsmi qayda</a> · Köməkçi: <a className="underline" href="https://cs50.ai/" target="_blank" rel="noopener noreferrer">cs50.ai</a>
         </div>
       )}
-      <Card className="mb-5"><dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">{rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-36 shrink-0 text-zinc-500">{k}</dt><dd>{v}</dd></div>)}</dl></Card>
+      <Card className="mb-5"><dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">{rows.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-36 shrink-0 text-zinc-500">{k}</dt><dd className="min-w-0 break-words">{v||"UNKNOWN"}</dd></div>)}</dl></Card>
       {!lessons.length && <Empty title="Bu kursda hələ dərs yoxdur" hint="Video dərs linki əlavə edin — YouTube linki tanınır." />}
       {[...modules.map((m) => ({ id: m.id, title: m.title, url: m.official_url })), { id: null as string | null, title: "Əlavə dərslər", url: null }].map((m) => {
         const ls = byModule(m.id);
@@ -108,7 +108,7 @@ export function AddVideoLesson({ open, onClose, courses, modules = [], onSaved }
         {courses.length > 1 && <Field label="Kurs"><Select value={courseId} onChange={(e) => setCourseId(e.target.value)}><option value="">— seçin —</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</Select></Field>}
         {modules.length > 0 && <Field label="Bölmə (module)"><Select value={moduleId} onChange={(e) => setModuleId(e.target.value)}><option value="">—</option>{modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</Select></Field>}
         <p className="text-xs text-zinc-500">Video yüklənmir (download yoxdur) — yalnız rəsmi YouTube pleyeri və rəsmi qeyd/transkript linkləri istifadə olunur.</p>
-        <Button variant="primary" loading={busy} disabled={!/^https:\/\//.test(url) || (courses.length > 1 && !courseId)} onClick={() => void save()}>Əlavə et</Button>
+        <Button variant="primary" loading={busy} disabled={(!yt.videoId && !yt.playlistId) || (courses.length > 1 && !courseId)} onClick={() => void save()}>Əlavə et</Button>
       </div>
     </Modal>
   );

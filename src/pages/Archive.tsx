@@ -34,7 +34,7 @@ export default function ArchivePage() {
         actions={<Button onClick={() => void verify()}><ShieldCheck className="h-4 w-4" />Bütövlük yoxlaması</Button>} />
       {check && <Card className="mb-4 text-sm"><Badge tone={check.ok ? "VERIFIED" : "FAILED"}>{check.ok ? "VERIFIED" : "XƏTA"}</Badge> {check.total_messages} mesaj yoxlandı, uyğunsuz: {check.mismatched}. <code className="text-xs text-zinc-500">hash {check.archive_hash?.slice(0, 24)}…</code></Card>}
       <form className="mb-4 flex max-w-xl gap-2" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Bütün mesajlarda axtar…" aria-label="Arxiv axtarışı" /><Button type="submit"><Search className="h-4 w-4" /></Button>
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Bütün mesajlarda axtar…" aria-label="Arxiv axtarışı" /><Button type="submit" aria-label="Axtar"><Search className="h-4 w-4" /></Button>
       </form>
       {hits && <Card className="mb-4"><div className="mb-2 text-sm font-semibold">Nəticələr ({hits.length})</div><ul className="space-y-2 text-sm">{hits.map((h) => <li key={h.id}><Link to={`/chat/${h.conversation_id}`} className="hover:underline"><span className="text-xs text-zinc-500">{fmtDateTime(h.created_at)} · {h.agent_id ?? "Valeh"}</span><div className="line-clamp-2">{h.content}</div></Link></li>)}</ul></Card>}
       {loading && <Loading />}{error && <ErrorState error={error} onRetry={reload} />}

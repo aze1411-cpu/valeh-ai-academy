@@ -17,10 +17,10 @@ export function useAgentStatus() {
       if (!alive) return;
       setRows((s as Row[]) ?? []);
       const a: Record<string, number> = {};
-      for (const x of (t as Array<{ agent_id: string; status: string }>) ?? []) if (x.status !== "QUEUED") a[x.agent_id] = (a[x.agent_id] ?? 0) + 1;
+      for (const x of (t as Array<{ agent_id: string; status: string }>) ?? []) if (x.status === "RUNNING") a[x.agent_id] = (a[x.agent_id] ?? 0) + 1;
       setActive(a);
     };
-    void load();
+    void supabase.rpc("expire_tasks").then(()=>load());
     const ch = supabase.channel(`agent-pills-${crypto.randomUUID()}`).on("postgres_changes", { event: "*", schema: "public", table: "agent_tasks" }, () => void load()).subscribe();
     const iv = setInterval(load, 60_000);
     return () => { alive = false; clearInterval(iv); void supabase.removeChannel(ch); };

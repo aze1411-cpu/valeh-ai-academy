@@ -1,5 +1,5 @@
 // Shared helpers for Valeh AI Academy edge functions (Deno). No secrets here.
-import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 
 export const ALLOWED_ORIGINS = [
   "https://aze1411-cpu.github.io",
@@ -35,11 +35,26 @@ export function serviceClient(): SupabaseClient {
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const TOKEN_RE = /^[0-9a-f]{64}$/;
 
-export async function readJson(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
+export async function readText(req: Request, maxBytes: number) {
   const len = Number(req.headers.get("content-length") ?? "0");
   if (len > maxBytes) throw new Error("payload_too_large");
-  const text = await req.text();
-  if (text.length > maxBytes) throw new Error("payload_too_large");
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  let size = 0, text = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    if ((size += value.byteLength) > maxBytes) {
+      await reader.cancel();
+      throw new Error("payload_too_large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+export async function readJson(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
+  const text = await readText(req, maxBytes);
   const data = JSON.parse(text);
   if (typeof data !== "object" || data === null || Array.isArray(data)) throw new Error("invalid_json");
   return data as Record<string, unknown>;
@@ -53,7 +68,13 @@ export function timingSafeEqual(a: string, b: string): boolean {
 }
 
 export async function hmacSha256Hex(secret: string, body: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }

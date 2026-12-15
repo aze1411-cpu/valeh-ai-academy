@@ -6,7 +6,7 @@ export const ALLOWED: Record<string, string> = {
 
 export function safeFileName(name: string): string {
   const base = name.normalize("NFKD").replace(/[^\w.-]+/g, "_").replace(/_+/g, "_").replace(/^[._]+/, "");
-  return (base || "file").slice(0, 120);
+  return base.length>120?base.slice(0,100)+base.slice(-20):base||"file";
 }
 
 export function detectType(bytes: Uint8Array): string | null {
@@ -15,7 +15,7 @@ export function detectType(bytes: Uint8Array): string | null {
   if (s(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
   if (s(0, [0xff, 0xd8, 0xff])) return "image/jpeg";
   // text: no NUL bytes in the first 4 KB and valid UTF-8
-  const head = bytes.slice(0, 4096);
+  const head = bytes;
   if (head.includes(0)) return null;
   try { new TextDecoder("utf-8", { fatal: true }).decode(head); return "text/plain"; } catch { return null; }
 }

@@ -14,7 +14,7 @@ const MAP: Array<[RegExp, Command]> = [
 
 export function parseCommand(input: string): Command | null {
   // Normalise Cyrillic "А" in "YOXLА" and similar look-alikes users may type.
-  const t = input.trim().replace(/А/g, "A").replace(/а/g, "a").replace(/\s+/g, " ");
+  const t = input.trim().replace(/İ/g,"i").replace(/А/g, "A").replace(/а/g, "a").replace(/\s+/g, " ");
   if (t.length > 20) return null;
   for (const [re, c] of MAP) if (re.test(t)) return c;
   return null;

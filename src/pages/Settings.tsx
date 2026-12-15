@@ -1,7 +1,8 @@
+import {authorizeDrive,driveClient,driveRedirect,uploadDrive} from "../lib/drive";
 import { Download, KeyRound, ShieldAlert, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, toast } from "../components/ui";
-import { buildBackup, download, verifyBackupFile, type BackupFile } from "../lib/backup";
+import { buildBackup, download, restoreZip, verifyBackupFile, type BackupFile } from "../lib/backup";
 import { callBridge, humanError, supabase } from "../lib/supabase";
 import { bakuDate, fmtDateTime } from "../lib/time";
 import { useAuth } from "../state/auth";
@@ -21,18 +22,24 @@ export default function SettingsPage() {
   useEffect(() => setP(profile), [profile]);
   const [secretEdit, setSecretEdit] = useState<{ name: string; value: string } | null>(null);
   const [fireUrl, setFireUrl] = useState(""); const [repo, setRepo] = useState("aze1411-cpu/valeh-ai-academy-private");
+  const [appId,setAppId]=useState("");
+  const [authorId,setAuthorId]=useState("");
   const [claudeTrigger, setClaudeTrigger] = useState(false);
-  const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string } | "down" | null>(null);
+  const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string;claude?:{token_set:boolean};gpt?:{token_set:boolean;webhook_secret_set:boolean} } | "down" | null>(null);
+  const [client,setClient]=useState(driveClient);
   const [backupBusy, setBackupBusy] = useState(false); const [restoreRes, setRestoreRes] = useState<unknown>(null); const [delOpen, setDelOpen] = useState(false); const [delText, setDelText] = useState("");
-  const { data: integ, reload } = useAsync(async () => {
+  const { data: integ, error:setupError, reload } = useAsync(async () => {
     const [s, i] = await Promise.all([supabase.rpc("integration_secret_status"), supabase.from("integration_settings").select("*")]);
+    for(const response of [s, i]) if(response.error) throw response.error;
     return { secrets: (s.data ?? []) as Array<{ name: string; updated_at: string }>, settings: (i.data ?? []) as Array<{ provider: string; status: string; config: Record<string, string>; last_error: string | null; last_verified_at: string | null }> };
   }, []);
   useEffect(() => {
-    const c = integ?.settings.find((x) => x.provider === "claude")?.config.fire_url; if (c) setFireUrl(c);
+    const c = integ?.settings.find((x) => x.provider === "claude")?.config.fire_url; if (c) {setFireUrl(c);setClaudeTrigger(false);}
     const g = integ?.settings.find((x) => x.provider === "gpt")?.config.repo; if (g) setRepo(g);
+    const ids=integ?.settings.find(x=>x.provider==="gpt")?.config;
+    setAuthorId(ids?.author_id??"");setAppId(ids?.app_id??"");
   }, [integ]);
-  useEffect(() => { callBridge<{ agent_api_url: string; webhook_url: string }>({ action: "status" }).then(setBridge).catch(() => setBridge("down")); }, []);
+  useEffect(() => { callBridge<{ agent_api_url: string; webhook_url: string }>({ action: "status" }).then(setBridge).catch(() => setBridge("down")); }, [integ]);
 
   if (!p) return <div className="p-6"><Loading /></div>;
   const saveProfile = async () => {
@@ -52,19 +59,29 @@ export default function SettingsPage() {
     if (error) return toast(humanError(error), "err");
     toast("Konfiqurasiya saxlanıldı (CONFIGURED). VERIFIED yalnız real test uğurlu olanda olur."); void reload();
   };
-  const doBackup = async () => {
+  const doBackup = async (drive=false) => {
     if (!userId) return;
     setBackupBusy(true);
     try {
+      const token=drive?await authorizeDrive(client):null;
       const b = await buildBackup(userId);
-      download(`valeh-ai-academy-backup-${bakuDate()}.json`, b.json);
-      download(`valeh-ai-academy-export-${bakuDate()}.md`, b.markdown, "text/markdown");
+      if(token){
+        await uploadDrive(token,b.zip,`valeh-ai-academy-${bakuDate()}.zip`);
+        toast("Backup Google Drive-a yükləndi.");return;
+      }
+      download(`valeh-ai-academy-backup-${bakuDate()}.zip`, b.zip);
       toast(b.manifestOk ? `Backup hazırdır. Bütün cədvəllər server sayları ilə uyğundur. SHA-256 ${b.sha256.slice(0, 12)}…` : "Backup yükləndi, lakin bəzi sayılar uyğun deyil — yenidən cəhd edin.", b.manifestOk ? "ok" : "err");
     } catch (e) { toast(humanError(e), "err"); }
     finally { setBackupBusy(false); }
   };
   const doRestore = async (file: File) => {
     try {
+      if(!userId) return;
+      if(file.name.toLowerCase().endsWith(".zip")){
+        if(file.size>100*1024*1024) throw new Error("100 MB həddi aşıldı.");
+        setRestoreRes(await restoreZip(userId,new Uint8Array(await file.arrayBuffer())));
+        return;
+      }
       if (file.size > 50 * 1024 * 1024) throw new Error("Fayl çox böyükdür (50 MB limit).");
       const parsed = JSON.parse(await file.text()) as BackupFile;
       const v = await verifyBackupFile(parsed);
@@ -75,20 +92,46 @@ export default function SettingsPage() {
     } catch (e) { toast(humanError(e), "err"); }
   };
   const deleteAll = async () => {
-    if (!userId) return;
-    const { data: files } = await supabase.storage.from("attachments").list(userId, { limit: 1000 });
-    if (files?.length) await supabase.storage.from("attachments").remove(files.map((f) => `${userId}/${f.name}`));
+    if (!userId || delText!=="HAMISINI SIL") return;
+    const bucket=supabase.storage.from("attachments");
+    const paths:string[]=[];
+    for(let offset=0;;offset+=100){
+      const {data,error}=await bucket.list(userId,{offset,limit:100});
+      if(error) return toast(humanError(error),"err");
+      paths.push(...data.map(f=>userId+"/"+f.name));
+      if(data.length<100) break;
+    }
     const { error } = await supabase.rpc("delete_my_data", { p_confirm: delText });
     if (error) return toast(humanError(error), "err");
+    for(let i=0;i<paths.length;i+=100){
+      const {error}=await bucket.remove(paths.slice(i,i+100));
+      if(error) return toast("Baza silindi, faylların silinməsi tamamlanmadı.","err");
+    }
     setDelOpen(false); toast("Bütün şəxsi məlumatlar silindi"); window.location.reload();
   };
-  const secretSet = (n: string) => integ?.secrets.find((s) => s.name === n);
+  const secretSet = (n:string) => {
+    const saved=integ?.secrets.find(s=>s.name===n);
+    if(saved||!bridge||bridge==="down") return saved;
+    const flag=n==="CLAUDE_ROUTINE_TOKEN"?bridge.claude?.token_set:n==="GITHUB_TOKEN"?bridge.gpt?.token_set:bridge.gpt?.webhook_secret_set;
+    return flag?{name:n,updated_at:""}:undefined;
+  };
   const status = (pr: string) => integ?.settings.find((s) => s.provider === pr);
   const claudePoll = status("claude")?.config.mode === "poll" && !claudeTrigger;
 
+  const missing = [
+    bridge==="down" && "Bridge bağlantısını yoxlayın. Serverə çatmaq olmadı.",
+    claudePoll ? "Claude polling üçün ayrıca işçi və məhdud açar tələb olunur. Avtomatik yoxlama təsdiqlənməyib." :
+      !status("claude")?.config.fire_url && "Claude üçün Fire URL-i saxlayın.",
+    !status("gpt")?.config.repo && "GPT üçün private repo seçin.",
+    (!status("gpt")?.config.app_id || !status("gpt")?.config.author_id) && "GitHub App və müəllif ID-lərini imzalı sınaq hadisəsi ilə təsdiqləyin.",
+    ...SECRETS.filter(x=>!secretSet(x.name)&&!(x.name==="CLAUDE_ROUTINE_TOKEN"&&claudePoll)).map(x=>x.label+" daxil edin."),
+  ].filter(Boolean);
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
       <PageHeader title="Ayarlar" en="Settings" />
+      {setupError && <p role="alert">{setupError} <Button onClick={()=>void reload()}>Yenidən yoxla</Button></p>}
+      {integ && missing.length>0 && <Card><h2 className="font-semibold">Quraşdırma · çatışmayan addımlar</h2>
+        <ul className="ml-5 list-disc text-sm">{missing.map(x=><li key={String(x)}>{x}</li>)}</ul></Card>}
       <Card>
         <h2 className="mb-3 font-semibold">Profil və öyrənmə</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -108,19 +151,19 @@ export default function SettingsPage() {
       <Card id="integrations">
         <h2 className="mb-1 font-semibold">AI inteqrasiyaları</h2>
         <p className="mb-4 text-sm text-zinc-500">Gizli açarlar yalnız serverdə saxlanılır: brauzer onları geri oxuya bilməz. Ödənişli API istifadə olunmur.</p>
-        {bridge === "down" && <div className="mb-4"><NotConfigured title="Bridge edge function deploy olunmayıb">Ayarları saxlaya bilərsiniz, amma real göndərmə bridge deploy olunandan sonra işləyəcək.</NotConfigured></div>}
-        {bridge && bridge !== "down" && <div className="mb-4 rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-950"><div>Agent API URL: <code>{bridge.agent_api_url}</code></div><div>GitHub webhook URL: <code>{bridge.webhook_url}</code></div></div>}
+        {bridge === "down" && <div className="mb-4"><NotConfigured title="Bridge əlçatan deyil">Ayarları saxlaya bilərsiniz, amma real göndərmə bridge deploy olunandan sonra işləyəcək.</NotConfigured></div>}
+        {bridge && bridge !== "down" && <div className="mb-4 break-all rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-950"><div>Agent API URL: <code>{bridge.agent_api_url}</code></div><div>GitHub webhook URL: <code>{bridge.webhook_url}</code></div></div>}
         <section className="mb-5">
-          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude (scheduled task)</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge>{claudePoll && <Badge tone="VERIFIED">tokensiz rejim</Badge>}</div>
+          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude (scheduled task)</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge>{claudePoll && <Badge tone="CONFIGURED">polling</Badge>}</div>
           {claudePoll ? (
             <div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-950">
-              <p><b>Tokensiz rejim (token-less polling):</b> sayt sualı növbəyə qoyur, Claude planlı tapşırığı növbəni özü yoxlayıb cavab yazır. Token, API açarı və ödəniş yoxdur; Claude Pro limiti istifadə olunur.</p>
+              <p><b>Tokensiz rejim (token-less polling):</b> sayt sualı növbəyə qoyur, işçi ayrıca qurulmalıdır. Boş növbə üçün Claude sessiyasını planlaşdırmayın.</p>
               <p className="mt-1 text-xs text-zinc-500">Dərhal cavab lazımdırsa: Claude tətbiqi → Scheduled tasks → “Valeh AI Academy agent” → Run now.</p>
               <div className="mt-2"><Button size="sm" variant="ghost" onClick={() => setClaudeTrigger(true)}>API trigger rejiminə keç</Button></div>
             </div>
           ) : (
             <>
-              <div className="mb-2"><Button size="sm" onClick={() => void saveConfig("claude", { mode: "poll" })}>Tokensiz rejimi aktiv et (tövsiyə)</Button></div>
+              <div className="mb-2"><Button size="sm" onClick={() => void saveConfig("claude", { mode: "poll" })}>Əl ilə polling rejiminə keç</Button></div>
               <div className="flex flex-wrap gap-2"><Input className="flex-1" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" value={fireUrl} onChange={(e) => setFireUrl(e.target.value.trim())} aria-label="Claude Fire URL" /><Button onClick={() => void saveConfig("claude", { fire_url: fireUrl })}>Saxla</Button></div>
             </>
           )}
@@ -128,7 +171,11 @@ export default function SettingsPage() {
         </section>
         <section className="mb-5">
           <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">GPT Work (private repo PR hadisəsi)</h3><Badge>{status("gpt")?.status ?? "NOT_CONFIGURED"}</Badge></div>
-          <div className="flex flex-wrap gap-2"><Input className="flex-1" value={repo} onChange={(e) => setRepo(e.target.value.trim())} aria-label="Private repo" /><Button onClick={() => void saveConfig("gpt", { repo })}>Saxla</Button></div>
+          <div className="grid gap-2 mb-2 sm:grid-cols-2">
+            <Field label="GitHub App ID"><Input inputMode="numeric" value={appId} onChange={e=>setAppId(e.target.value.trim())}/></Field>
+            <Field label="Nəticə müəllifinin GitHub ID-si"><Input inputMode="numeric" value={authorId} onChange={e=>setAuthorId(e.target.value.trim())}/></Field>
+          </div>
+          <div className="flex flex-wrap gap-2"><Input className="flex-1" value={repo} onChange={(e) => setRepo(e.target.value.trim())} aria-label="Private repo" /><Button onClick={() => void saveConfig("gpt", { repo,app_id:appId,author_id:authorId })}>Saxla</Button></div>
           <p className="mt-1 text-xs text-zinc-500">GPT cavabının GitHub-a geri yazılması hələ real testlə təsdiqlənməyib — ilk uğurlu nəticəyə qədər VERIFIED olmayacaq.</p>
         </section>
         <section>
@@ -136,22 +183,28 @@ export default function SettingsPage() {
           <ul className="space-y-2">{SECRETS.map((s) => (
             <li key={s.name} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 p-2.5 dark:border-zinc-800">
               <KeyRound className="h-4 w-4 text-zinc-500 dark:text-zinc-400" /><div className="min-w-0 flex-1"><div className="text-sm">{s.label}</div><div className="text-[11px] text-zinc-500">{s.hint}</div></div>
-              {secretSet(s.name) ? <Badge tone="CONFIGURED">saxlanılıb · {fmtDateTime(secretSet(s.name)!.updated_at)}</Badge> : <Badge tone="NOT_CONFIGURED">yoxdur</Badge>}
+              {secretSet(s.name) ? <Badge tone="CONFIGURED">saxlanılıb · {secretSet(s.name)!.updated_at?fmtDateTime(secretSet(s.name)!.updated_at):"server"}</Badge> : <Badge tone="NOT_CONFIGURED">yoxdur</Badge>}
               <Button size="sm" onClick={() => setSecretEdit({ name: s.name, value: "" })}>{secretSet(s.name) ? "Dəyiş" : "Daxil et"}</Button>
             </li>))}</ul>
         </section>
         <section className="mt-5 grid gap-3 sm:grid-cols-2">
-          <NotConfigured title="Google Drive — NOT CONFIGURED">Sayt üçün Google OAuth client qurulmayıb. Əvəzində BACKUP (JSON + Markdown) faylını Drive-a özünüz yükləyə bilərsiniz.</NotConfigured>
+          <div className="space-y-2 text-sm">
+            <strong>Google Drive · {client?"OAuth təsdiqi lazımdır":"NOT CONFIGURED"}</strong>
+            <Field label="Google OAuth Client ID (public)"><Input value={client} onChange={e=>setClient(e.target.value.trim())}/></Field>
+            <p className="break-all">Redirect URI — {driveRedirect}</p>
+            <Button disabled={!client} loading={backupBusy} onClick={()=>void doBackup(true)}>İcazə ver və ZIP-i Drive-a yüklə</Button>
+            <p>Yalnız bu ixrac üçün. Şifrələnməmiş şəxsi faylı paylaşmayın.</p>
+          </div>
           <div className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800"><div className="font-semibold">GitHub Pages</div><div className="mt-1 text-zinc-500">Sayt GitHub Actions ilə yerləşdirilir. Yalnız təhlükəsiz frontend kodu public repodadır.</div></div>
         </section>
       </Card>
 
       <Card>
         <h2 className="mb-1 font-semibold">Backup və bərpa</h2>
-        <p className="mb-3 text-sm text-zinc-500">BACKUP: bütün şəxsi məlumat JSON + Markdown. Server manifesti ilə sayılar yoxlanılır, faylın SHA-256 cəmi yazılır. Bərpa zamanı mesaj hash-ləri yoxlanılır; dəyişdirilmiş fayl rədd edilir; mövcud qeydlər təkrarlanmır.</p>
+        <p className="mb-3 text-sm text-zinc-500">BACKUP: ZIP (100 MB) — şəxsi cədvəllər, əlavələr, JSON və Markdown. Köhnə JSON-da fiziki əlavələr yoxdur. Server manifesti ilə sayılar yoxlanılır, faylın SHA-256 cəmi yazılır. Bərpa zamanı mesaj hash-ləri yoxlanılır; dəyişdirilmiş fayl rədd edilir; mövcud qeydlər təkrarlanmır.</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => void doBackup()} loading={backupBusy}><Download className="h-4 w-4" />BACKUP</Button>
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white px-3.5 text-sm font-medium ring-1 ring-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:ring-zinc-800"><Upload className="h-4 w-4" />Bərpa et (restore)<input type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void doRestore(f); e.target.value = ""; }} /></label>
+          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white px-3.5 text-sm font-medium ring-1 ring-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:ring-zinc-800"><Upload className="h-4 w-4" />Bərpa et (restore)<input type="file" accept=".zip,.json,application/zip,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void doRestore(f); e.target.value = ""; }} /></label>
         </div>
       </Card>
 

@@ -20,6 +20,7 @@ test("every one of the 17 sections renders without crashing", async ({ page }) =
   for (const r of ROUTES) {
     await page.goto(`./#/${r}`);
     await expect(page.locator("main h1").first(), `route /${r}`).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),r+" overflows viewport").toBeTruthy();
   }
   expect(errors).toEqual([]);
 });
@@ -74,14 +75,15 @@ test("agents page never shows a fake 'working' status without integration", asyn
   await expect(page.getByText(/Bridge \(edge function\) əlçatan deyil/)).toBeVisible();
 });
 
-test("key pages have no serious/critical accessibility violations", async ({ page }) => {
+test("all 17 pages have no serious/critical accessibility violations", async ({ page }) => {
+  test.setTimeout(120_000);
   await mockSupabase(page);
-  for (const r of ["", "chat", "vocabulary", "settings"]) {
+  for (const r of ROUTES) {
     await page.goto(`./#/${r}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     const bad = res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
-    expect(bad.map((v) => `${r}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+    expect.soft(bad.map((v) => `${r}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   }
 });
 
@@ -96,4 +98,24 @@ test("CSP is set and the bundle has no secrets", async ({ page, request }) => {
   const bundle = await (await request.get(`./${js}`)).text();
   expect(bundle.match(/service_role|sb_secret_[A-Za-z0-9_-]{10,}|sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{30}|eyJ[A-Za-z0-9_-]{10,}\.eyJ/)?.[0] ?? null).toBeNull();
   expect(bundle).toContain("sb_publishable_");
+});
+
+test("CS50P playlist enters the learning queue unchanged",async({page})=>{
+  const st=await mockSupabase(page);
+  await page.goto("./#/chat");
+  const link="https://www.youtube.com/playlist?list=PLhQjrBD2T3817j24-GogXmWqO5Q5vYy0V";
+  await page.getByLabel("Mesaj").fill(link);
+  await expect(page.getByText(/GPT \+ Claude ·/).first()).toBeVisible();
+  await page.getByRole("button",{name:/Göndər/}).click();
+  await expect.poll(()=>st.rpcCalls.find(c=>c.name==="enqueue_learning")?.body).toMatchObject({p_content:link,p_url:link});
+});
+
+test("Settings shows missing setup, hides credentials and offers local ZIP",async({page})=>{
+  await mockSupabase(page);
+  await page.goto("./#/settings");
+  await expect(page.getByText(/Quraşdırma · çatışmayan/)).toBeVisible();
+  await expect(page.getByLabel("GitHub App ID")).toBeVisible();
+  await expect(page.locator('input[accept*=".zip"]')).toHaveCount(1);
+  await page.getByRole("button",{name:"Daxil et",exact:true}).first().click();
+  await expect(page.locator('input[type=password]')).toHaveAttribute("autocomplete","off");
 });

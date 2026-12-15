@@ -26,7 +26,7 @@ export default function Exams() {
   const [creating, setCreating] = useState(false);
   const { data, error, loading, reload } = useAsync(async () => {
     const [q, a] = await Promise.all([supabase.from("quizzes").select("*").order("created_at", { ascending: false }), supabase.from("quiz_attempts").select("*").order("created_at", { ascending: false }).limit(200)]);
-    if (q.error) throw q.error;
+    for(const response of [q, a]) if(response.error) throw response.error;
     return { quizzes: q.data as Quiz[], attempts: (a.data ?? []) as Attempt[] };
   }, []);
   const weak = (() => {

@@ -79,7 +79,7 @@ export function Layout() {
           </div>
         </header>
         {!online && <div className="bg-amber-50 px-5 py-1.5 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">İnternet yoxdur: yeni mesaj göndərilmir, saxlanmış məlumat göstərilir.</div>}
-        <main id="main" className="min-w-0 flex-1 overflow-y-auto">
+        <main id="main" tabIndex={0} className="min-w-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>

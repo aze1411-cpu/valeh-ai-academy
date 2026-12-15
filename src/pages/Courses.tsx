@@ -14,7 +14,7 @@ export const FREE_LABEL: Record<string, string> = { yes: "Pulsuz", no: "Ödəni�
 
 export async function loadCourseProgress(): Promise<Record<string, { total: number; done: number }>> {
   const [l, p] = await Promise.all([supabase.from("lessons").select("id,course_id"), supabase.from("lesson_progress").select("lesson_id,status")]);
-  if (l.error) throw l.error;
+    for(const response of [l, p]) if(response.error) throw response.error;
   const doneSet = new Set((p.data ?? []).filter((x) => x.status === "completed").map((x) => x.lesson_id));
   const out: Record<string, { total: number; done: number }> = {};
   for (const x of l.data ?? []) { const o = (out[x.course_id] ??= { total: 0, done: 0 }); o.total++; if (doneSet.has(x.id)) o.done++; }

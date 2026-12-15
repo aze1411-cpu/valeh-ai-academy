@@ -21,7 +21,7 @@ export default function Stats() {
       supabase.from("agent_tasks").select("agent_id,status"),
       supabase.from("daily_plans").select("plan_date,items,is_rest_day").gte("plan_date", bakuDate(new Date(Date.now() - 14 * 86400_000))),
     ]);
-    if (s.error) throw s.error;
+    for(const response of [s, lp, l, v, r, qa, t, plans]) if(response.error) throw response.error;
     return { sessions: (s.data ?? []).filter((x) => x.is_demo === demo), lp: lp.data ?? [], lessons: l.count ?? 0, vocab: v.data ?? [], reviews: r.data ?? [], quiz: (qa.data ?? []).filter((x) => x.is_demo === demo), tasks: t.data ?? [], plans: plans.data ?? [] };
   }, [demo]);
   if (loading) return <div className="p-6"><Loading /></div>;
@@ -40,7 +40,7 @@ export default function Stats() {
   const tile = (label: string, value: string, sub?: string) => <Card><div className="text-xs text-zinc-500">{label}</div><div className="mt-1 text-2xl font-semibold">{value}</div>{sub && <div className="text-xs text-zinc-500">{sub}</div>}</Card>;
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
-      <PageHeader title="Statistika" en="Statistics" desc={<>Yalnız real məlumat (son 14 gün). {demo ? <Badge tone="DEMO">DEMO məlumat göstərilir</Badge> : "Demo məlumat ayrıca saxlanılır və burada qarışdırılmır."}</>} />
+      <PageHeader title="Statistika" en="Statistics" desc={<>Dərs vaxtı son 14 günü, ümumi göstəricilər bütün dövrü əhatə edir. {demo ? <Badge tone="DEMO">DEMO məlumat göstərilir</Badge> : "Demo məlumat ayrıca saxlanılır və burada qarışdırılmır."}</>} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {tile("Öyrənmə vaxtı", `${Math.round(total / 6) / 10} saat`, `${total} dəq / 14 gün`)}
         {tile("Tamamlanmış dərslər", `${completed}`, `${data.lessons} dərsdən`)}

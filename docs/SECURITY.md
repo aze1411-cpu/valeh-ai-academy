@@ -1,26 +1,14 @@
-# Təhlükəsizlik
+# Təhlükəsizlik yoxlaması
 
-| Tələb | Həll | Sübut |
-|---|---|---|
-| Auth | Supabase Auth (email+şifrə / magic link), PKCE | `src/state/auth.tsx` |
-| Owner-only | `auth.users` BEFORE INSERT trigger + allowlist | SQL test “non-allowlisted signup rejected” |
-| RLS | 34 cədvəldə ENABLE + FORCE, owner siyasətləri, anon üçün heç nə | SQL testlər (izolyasiya, anon denied) |
-| Service role frontend-də yox | Brauzerdə yalnız publishable key | secret scan + e2e bundle testi |
-| Secret scanning | `scripts/secret-scan.mjs` (mənbə + dist), CI-da | CI |
-| Input validation | DB CHECK-lər, RPC yoxlamaları, ölçü limitləri | migrations |
-| XSS | React escaping; markdown-da raw HTML yoxdur; təhlükəli URL sxemləri silinir | `src/components/Markdown.tsx` |
-| SQL injection | Parametrləşdirilmiş PostgREST/RPC; dinamik SQL yalnız `format(%I)` | migrations |
-| Rate limiting | saatda 60 tapşırıq, agent başına 25 dispatch, Claude 30 fire | `agent_tasks_guard`, `dispatch_prepare` |
-| Webhook imza / replay | HMAC SHA-256, delivery-id dedupe, 24 saat pəncərə | `github-webhook`, unit testlər |
-| Idempotency | client_msg_id, idempotency_key, task başına 1 cavab, compact barmaq izi | SQL testlər |
-| CSP | `default-src 'self'`, `object-src 'none'`, yalnız Supabase connect, youtube-nocookie frame | `index.html`, e2e |
-| Private files | private bucket, sahib qovluğu siyasəti, 10 MB, MIME allowlist + magic bytes | migration 6, `src/lib/files.ts` |
-| Prompt injection | Agent təlimatları: payload/PR/kontekst = məlumat; agent_api ünvanı sabit; capability tapşırığa bağlı | `AI_BRIDGE.md` |
-| Audit | `audit_logs` (append-only) + `task_events` | migrations |
-| Gizli açarlar | write-only `private.integration_secrets`; brauzer oxuya bilmir | SQL test “secrets not readable” |
+Bu budaqda müvəqqəti PostgreSQL, Deno və Chromium yoxlamaları aparılıb. Canlı RLS, secret, Storage və deploy vəziyyətinə zəmanət verilmir.
 
-RLS söndürülərsə sistem production-ready sayılmır. İcazələr genişləndirilmir, təhlükəsizlik dolanılmır.
+- Auth qeydiyyatı private allowlist ilə məhduddur. `require_owner` cari auth.users və allowlist uyğunluğunu yenidən yoxlayır. Academy cədvəllərində məcburi RLS və əlavə məhdudlaşdırıcı siyasət var. Bridge istifadəçi JWT-sini Auth-da yoxlayır. Tətbiqə məxsus olmayan DB-yə bu miqrasiyaları tətbiq etməyin.
+- Service role yalnız Edge-dədir. Şəxsi sxem frontend-ə verilmir. DB-dəki inteqrasiya açarları brauzerə qaytarılmır. DB administratoruna qarşı ayrıca şifrələnmirlər. Mümkün olduqda Supabase Edge secrets istifadə edin. Env dəyəri Settings-dən üstün tutulur. Yalnız publishable key və OAuth Client ID public ola bilər.
+- Claude capability bir tapşırığa bağlıdır, hash saxlanılır, claim tələb olunur, üç saata bitir. İstifadə edilmiş token digər cəhdə keçmir. Ləğv provayderin artıq işləyən sessiyasını dayandırmır. Nəticə statusu və integration yeniləməsi eyni tranzaksiyadadır.
+- GPT üçün private repo, imza, app və müəllif ID-ləri, PR URL, task ID, delivery və vaxt birlikdə yoxlanır. İmza təkbaşına AI müəllifliyini sübut etmir. Owner şərhi və manual fallback avtomatik təsdiq almır. GitHub-a ötürülmüş mətn private repo tarixçəsində qala bilər. Sirləri dərs mesajına yazmayın.
+- Saatda 60 yeni iş, agent başına 25 göndəriş, maksimum 100 aktiv iş. Bu rəqəmlər lokal müdafiə limitləridir. Real abunə kvotası məlum deyil. 429 avtomatik yenidən göndərilmir. İctimai endpoint-lərdə ayrıca IP səviyyəli DDoS müdafiəsi yoxlanmayıb.
+- HTML icrası söndürülüb, Markdown-da xarici şəkil yüklənmir. React mətni escape edir. Mənbə keçidləri HTTPS ilə məhdudlaşdırılır. CSP tətbiq olunur. Saxlanılan faylın MIME və başlıq yoxlamaları antivirus deyil. Storage yalnız sahibin qovluğunu açır.
+- Məzmun, arxiv, PR və mənbə agent üçün etibarsız məlumatdır. CS50 sorğuları üçün filtr və agent təlimatı var. Dil modeli üçün bütün prompt injection risklərini aradan qaldırdığı iddia edilmir.
+- GitHub Pages eyni hesabın digər layihələri ilə origin paylaşır. Başqa səhifədə etibarsız JS yerləşdirmək sessiyaya risk yaradır. İxrac şifrələnmir. Digər risklər [BACKUP_RESTORE](BACKUP_RESTORE.md) və [INDEPENDENT_AUDIT](INDEPENDENT_AUDIT.md) sənədlərindədir.
 
-## Supabase Security Advisor (2026-12-15)
-- `0028 anon_security_definer_function_executable`: `agent_tasks_guard()` (trigger funksiyası) və `compact_day` anon üçün açıq görünürdü. Düzəliş tətbiq olundu (revoke); 2026-12-15 təkrar advisor yoxlamasında 0028 xəbərdarlığı yoxdur.
-- `0029 authenticated_security_definer_function_executable` (16 RPC): **qəsdəndir**. Hər RPC əvvəlcə `require_owner()` çağırır (allowlist-də olmayan istifadəçi rədd edilir), `search_path` sabitdir, cədvəllərdə RLS ENABLE + FORCE açıqdır. SQL testləri: 86 PASS / 0 FAIL.
+Canlı tətbiqdən əvvəl [preflight](../supabase/owner/preflight.sql) və Supabase Security Advisor nəticələrini ayrıca müqayisə edin. Əvvəlki sənədlərdəki PASS və VERIFIED qeydləri bu auditin canlı sübutu sayılmır.
