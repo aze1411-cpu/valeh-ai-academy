@@ -46,6 +46,6 @@ Lokal: typecheck keçdi · vitest 42/42 · SQL 180 PASS, 0 FAIL (1–17 + 9–17
 | CORS yad origin | yalnız `https://aze1411-cpu.github.io` qaytarılır |
 | Security Advisor | anon üçün SECURITY DEFINER funksiya yoxdur. 0029 (authenticated) 20 funksiya: hamısı `require_owner` və ya `auth.uid()` ilə qorunur, bilərəkdəndir. Leaked password protection yalnız Supabase Pro planında var — 0 AZN qaydasına görə açılmır |
 | Agents → Real test (smoke test) düyməsi | FAIL tapıldı və düzəldildi: `enqueue_task` smoke_test növünü rədd edirdi (“Invalid task”). Miqrasiya 17 canlıdır, SQL testi 70_pro_only smoke axınını əhatə edir |
-| Claude Pro polling real sınağı | gedir — bax aşağıya |
+| Claude Pro polling real sınağı | **PASS** — 2026-12-15 22:52 (Bakı). Smoke tapşırığı `a4cf3bb7…` QUEUED → “Valeh AI Academy · Claude Pro” Run now → poll (açar Default mühitinin network secret-i ilə, promptda yox) → claim → submit → COMPLETED; söhbətdə cavab yazıldı; Claude inteqrasiyası VERIFIED. İlk cəhd FAIL idi: sirr başqa mühitə (valeh-ai-academy) əlavə olunmuşdu, Default-a köçürüləndən sonra keçdi |
 | GPT Work | NOT CONFIGURED — sahibin GitHub token, webhook secret və ChatGPT task addımları lazımdır |
 | Google Drive | NOT CONFIGURED — sahibin OAuth Client ID-si lazımdır |

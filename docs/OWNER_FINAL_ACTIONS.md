@@ -6,11 +6,11 @@
 
 Miqrasiyalar 1–16 canlı bazada tətbiq olunub (9–15 sahib tərəfindən SQL Editor-da, 2026-12-15; yoxlama: 17 kurs, 138 modul, 307 dərs). Əlavə addım lazım deyil.
 
-## 2. Claude — yalnız Claude Pro abunəliyi (API yoxdur)
+## 2. Claude — yalnız Claude Pro abunəliyi (API yoxdur) — tamamlandı, real sınaq PASS (2026-12-15)
 
 1. [claude.ai/settings/usage](https://claude.ai/settings/usage) → **usage credits / extra usage** söndürülü olsun. Belə olduqda Pro limiti dolanda heç bir ödəniş olmur, Claude sadəcə limit yenilənənə qədər gözləyir.
 2. [Ayarlar](https://aze1411-cpu.github.io/valeh-ai-academy/#/settings) → **Claude · yalnız Claude Pro abunəliyi → Claude açarı yarat → Kopyala**. Açar bir dəfə göstərilir.
-3. [claude.ai/code](https://claude.ai/code) → bulud mühiti **Default** → ⚙ → **Network secrets → Add secret**:
+3. [claude.ai/code](https://claude.ai/code) → bulud mühiti **Default** (başqa mühit yox: tapşırıq Default-da işləyir) → ⚙ → **Network secrets → Add secret**:
    - Allowed websites: `rzuyhszgeipizwnbsfrf.supabase.co`
    - Header name: `X-Academy-Poll-Key`, Prefix: boş (Bearer sözünü silin)
    - Value: kopyaladığınız açar → **Add**
