@@ -137,6 +137,20 @@ test("Claude Pro key is created in the browser, only its hash leaves, shown once
   await expect(page.getByText("rzuyhszgeipizwnbsfrf.supabase.co").first()).toBeVisible();
 });
 
+test("GitHub webhook secret can be generated in the browser, copied and saved write-only", async ({ page }) => {
+  const state = await mockSupabase(page);
+  await page.goto("./#/settings");
+  await page.getByRole("listitem").filter({ hasText: "GitHub webhook secret" }).getByRole("button", { name: "Daxil et" }).click();
+  await page.getByRole("button", { name: "Təsadüfi yarat" }).click();
+  const secret = await page.getByLabel("GITHUB_WEBHOOK_SECRET").inputValue();
+  expect(secret).toMatch(/^[0-9a-f]{64}$/);
+  await expect(page.getByRole("button", { name: "Kopyala" })).toBeVisible();
+  await expect(page.getByText("Issue comments")).toBeVisible();
+  await page.getByRole("button", { name: "Saxla" }).last().click();
+  const call = state.rpcCalls.find((c) => c.name === "set_integration_secret");
+  expect(call?.body).toEqual({ p_name: "GITHUB_WEBHOOK_SECRET", p_value: secret });
+});
+
 test("Chat shows whether Claude is in study mode and how to start it", async ({ page }) => {
   await mockSupabase(page, { claudeLastPoll: null });
   await page.goto("./#/chat");

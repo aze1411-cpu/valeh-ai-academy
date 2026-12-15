@@ -12,7 +12,7 @@ Yenilənib: 2026-12-15, 22:55 Bakı. Miqrasiyalar 1–17 canlı, agent-api v5. �
 ## Vəziyyət (22:52 Bakı)
 1. Claude Pro polling real sınağı PASS, inteqrasiya VERIFIED. Açar Default mühitində network secret kimidir (sahib əlavə edib).
 2. Sahibin qərarı: Claude yalnız dərs zamanı işləyir. “Valeh AI Academy · Dərs rejimi” (`trig_012x7Hhty8RqwTiTkzZWuGX1`, cron yoxdur) → Run now; dərs rejimi canlı sınaqdan keçib. Yeni-thread tapşırığı bu alətlərlə dəyişdirilmir: dəyişiklik üçün yenisini yarat, köhnəsini söndür.
-3. İstəyə bağlı: GPT Work və Google Drive (NOT CONFIGURED).
+3. GPT Work: ChatGPT event task PR #1-ə özü şərh yazdı (app 1144995, user 359044420; config saxlanılıb). Qalıb: sahib GitHub token və webhook (Ayarlarda “Təsadüfi yarat”), sonra Real test. Google Drive: NOT CONFIGURED.
 
 ## Növbəti sessiya üçün
 - Əvvəl `claude_poll_status` (sahib kimi) və ya Ayarlardakı “Claude son yoxlama” sahəsinə bax.

@@ -12,8 +12,8 @@ import { useAsync } from "../state/useAsync";
 
 const SECRETS = [
   { name: "CLAUDE_ROUTINE_TOKEN", label: "Claude scheduled task API token", hint: "claude.ai/code → Scheduled tasks → tapşırıq → API trigger → Generate token. Bir dəfə göstərilir." },
-  { name: "GITHUB_TOKEN", label: "GitHub fine-grained token (yalnız private repo)", hint: "Yalnız valeh-ai-academy-private: Contents RW, Pull requests RW, Issues R. Başqa repo yox." },
-  { name: "GITHUB_WEBHOOK_SECRET", label: "GitHub webhook secret", hint: "Private repo → Settings → Webhooks-da eyni dəyər. Ən azı 16 simvol." },
+  { name: "GITHUB_TOKEN", label: "GitHub fine-grained token (yalnız private repo)", hint: "Yalnız valeh-ai-academy-private: Contents RW, Pull requests RW. Başqa repo yox." },
+  { name: "GITHUB_WEBHOOK_SECRET", label: "GitHub webhook secret", hint: "“Təsadüfi yarat” basın, kopyalayın və private repo → Settings → Webhooks → Secret sahəsinə yapışdırın." },
 ] as const;
 
 export default function SettingsPage() {
@@ -21,7 +21,7 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const [p, setP] = useState(profile);
   useEffect(() => setP(profile), [profile]);
-  const [secretEdit, setSecretEdit] = useState<{ name: string; value: string } | null>(null);
+  const [secretEdit, setSecretEdit] = useState<{ name: string; value: string; generated?: boolean } | null>(null);
   const [fireUrl, setFireUrl] = useState(""); const [repo, setRepo] = useState("aze1411-cpu/valeh-ai-academy-private");
   const [appId,setAppId]=useState("");
   const [authorId,setAuthorId]=useState("");
@@ -236,8 +236,22 @@ export default function SettingsPage() {
 
       <Modal open={!!secretEdit} onClose={() => setSecretEdit(null)} title="Gizli açar">
         <Field label={secretEdit?.name ?? ""} hint="Dəyər serverə göndərilir və bir daha göstərilmir. Brauzerdə saxlanılmır.">
-          <Input type="password" autoComplete="off" spellCheck={false} value={secretEdit?.value ?? ""} onChange={(e) => setSecretEdit(secretEdit && { ...secretEdit, value: e.target.value })} />
+          <Input type={secretEdit?.generated ? "text" : "password"} readOnly={secretEdit?.generated} className={secretEdit?.generated ? "font-mono text-xs" : undefined} autoComplete="off" spellCheck={false} value={secretEdit?.value ?? ""} onChange={(e) => setSecretEdit(secretEdit && { ...secretEdit, value: e.target.value })} />
         </Field>
+        {secretEdit?.name === "GITHUB_WEBHOOK_SECRET" && (
+          <div className="mt-2 space-y-2 text-sm">
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => setSecretEdit({ name: "GITHUB_WEBHOOK_SECRET", value: newPollKey(), generated: true })}>Təsadüfi yarat</Button>
+              {secretEdit.generated && <Button size="sm" onClick={() => void navigator.clipboard.writeText(secretEdit.value).then(() => toast("Kopyalandı"), () => toast("Kopyalamaq alınmadı, əl ilə seçin", "err"))}>Kopyala</Button>}
+            </div>
+            {secretEdit.generated && <ol className="list-decimal space-y-1 pl-5 text-xs text-zinc-500">
+              <li>Kopyala basın, sonra burada Saxla basın.</li>
+              <li>GitHub → valeh-ai-academy-private → Settings → Webhooks → Add webhook.</li>
+              <li>Payload URL: {bridge && bridge !== "down" ? <code className="break-all">{bridge.webhook_url}</code> : "Ayarlarda göstərilən GitHub webhook URL"}; Content type: application/json; Secret: kopyaladığınız dəyər.</li>
+              <li>“Let me select individual events” → yalnız <b>Issue comments</b>. Add webhook.</li>
+            </ol>}
+          </div>
+        )}
         <Button className="mt-3" variant="primary" disabled={(secretEdit?.value.length ?? 0) < 16} onClick={() => void saveSecret()}>Saxla</Button>
       </Modal>
       <Modal open={!!newKey} onClose={() => setNewKey(null)} title="Claude açarı (bir dəfə göstərilir)" wide>

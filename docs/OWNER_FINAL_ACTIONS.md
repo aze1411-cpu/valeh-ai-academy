@@ -18,16 +18,17 @@ Miqrasiyalar 1–16 canlı bazada tətbiq olunub (9–15 sahib tərəfindən SQL
 
 Açarı söhbətə, repoya, tapşırıq mətninə yazmayın. Anthropic Console API açarı yaratmayın. Bir dəfə, 0 AZN.
 
-## 3. GPT Work üçün hadisə və GitHub icazələri
+## 3. GPT Work — ChatGPT tərəfi işləyir (2026-12-15), sayt bağlantısı üçün 2 addım qalıb
 
-Əvvəl [ChatGPT Tasks](https://chatgpt.com/tasks) → **Create task** bölməsində **GitHub → Pull request opened** hadisəsinin, private repo seçiminin və şərh yazmaq imkanının hesabınızda olub-olmadığını yoxlayın. Bunlar yoxdursa digər GPT addımlarını etməyin. Saatlıq sorğu və Codex tapşırığı seçməyin.
+Yoxlanılıb: ChatGPT event task (GitHub → Pull request opened, private repo) sınaq PR-ına ([#1](https://github.com/aze1411-cpu/valeh-ai-academy-private/pull/1)) 95 saniyədə bir `ACADEMY-RESULT` şərhi yazdı. Şərhi **ChatGPT Codex Connector** (OpenAI, App ID `1144995`) sizin hesabınız adından (`359044420`) yazıb. Bu iki rəqəm və repo saytda artıq saxlanılıb. Həmin sınaq şərhi saytda qəbul edilmədi, çünki webhook hələ yox idi.
 
-- [Private repo](https://github.com/aze1411-cpu/valeh-ai-academy-private) üçün [fine-grained token](https://github.com/settings/personal-access-tokens/new) → **Only select repositories** → yalnız **valeh-ai-academy-private** → **Contents** və **Pull requests** üçün **Read and write** → **Generate token**. Digər repolara və idarəetməyə icazə verməyin. [Ayarlar](https://aze1411-cpu.github.io/valeh-ai-academy/#/settings) → **GitHub fine-grained token** sahəsində saxlayın. Repo sahəsində `aze1411-cpu/valeh-ai-academy-private` yazın.
-- [Webhooks](https://github.com/aze1411-cpu/valeh-ai-academy-private/settings/hooks) → mövcud webhook-u açın və ya **Add webhook**. **Payload URL** üçün `https://rzuyhszgeipizwnbsfrf.supabase.co/functions/v1/github-webhook`, **Content type** üçün `application/json`, **Secret** üçün parol menecerində yaradılan təsadüfi 64 simvolluq dəyər seçin. Eyni dəyəri saytda **GitHub webhook secret** sahəsində saxlayın. Yalnız **Issue comments**, SSL yoxlaması aktiv. **Add webhook** və ya **Update webhook**. Ping üçün 200 cavabı gözlənir.
-- Tasks pəncərəsində [hazır filtr və təlimatı](AI_BRIDGE.md#gpt-work) seçib saxlayın. **AI agentləri → GPT Work → Real test** yalnız sınaq PR-ı yaradır. İlk dəfə müəllif təsdiqlənməyibsə nəticə bilərəkdən qəbul edilməyəcək.
-- Webhook → **Recent deliveries** → həmin PR-ın **issue_comment** hadisəsini açın. Yalnız rəsmi qoşmanın yazdığına əminsinizsə `comment.performed_via_github_app.id` və `comment.user.id` rəqəmlərini **Ayarlar → GitHub App ID** və **Nəticə müəllifinin GitHub ID-si** sahələrində saxlayın. `sender.id` müəlliflə uyğun olmalıdır. App ID yoxdursa, yalnız şəxsi adınız görünürsə və ya mənbə məlum deyilsə heç bir rəqəm təxmin etməyin. Əvvəlki sınağı ləğv edib **Real test** seçin.
+Qalan addımlar (iPhone-da Safari ilə olur):
 
-Səbəb — private tapşırığı yalnız etibarlı tətbiq cavablandıra bilsin. Uğur — həmin PR-da bir nəticə, saytda bir cavab və COMPLETED. Bir dəfə, token bitdikdə və ya tətbiq dəyişəndə yenilənir. Əlavə ödənişə razılıq verməyin. Plus hesabında dəstək təsdiqlənməyib.
+- **GitHub token.** [Fine-grained token](https://github.com/settings/personal-access-tokens/new) → ad `valeh-academy-bridge`, müddət 90 gün → **Only select repositories** → yalnız **valeh-ai-academy-private** → **Permissions**: **Contents** və **Pull requests** üçün **Read and write** → **Generate token** → kopyalayın. [Ayarlar](https://aze1411-cpu.github.io/valeh-ai-academy/#/settings) → **GitHub fine-grained token** → **Daxil et** → yapışdırın → **Saxla**. Başqa repo və icazə verməyin.
+- **Webhook.** Ayarlar → **GitHub webhook secret** → **Daxil et** → **Təsadüfi yarat** → **Kopyala** → **Saxla**. Sonra [Webhooks](https://github.com/aze1411-cpu/valeh-ai-academy-private/settings/hooks) → **Add webhook**: **Payload URL** `https://rzuyhszgeipizwnbsfrf.supabase.co/functions/v1/github-webhook`, **Content type** `application/json`, **Secret** kopyaladığınız dəyər, SSL aktiv, **Let me select individual events** → yalnız **Issue comments** → **Add webhook**. Recent deliveries-də ping 200 olmalıdır.
+- Sonra **AI agentləri → GPT Work → Real test**. Uğur: yeni PR-da bir nəticə, saytda COMPLETED və GPT VERIFIED.
+
+Token bitəndə (90 gün) yenisini eyni yolla saxlayın. Əlavə ödənişə razılıq verməyin.
 
 ## 4. İstəyə bağlı Google Drive
 

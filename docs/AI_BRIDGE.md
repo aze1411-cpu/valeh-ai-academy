@@ -1,6 +1,6 @@
 # Agent körpüsü
 
-Bu protokol lokal sınaqdan keçib. Claude Pro polling axını canlı sınaq gözləyir (TEST_REPORT). ChatGPT Plus hesabının trigger və yazma imkanları məlum deyil. Codex ChatGPT Work kimi təqdim edilmir. Mövcud şəxsi söhbətə mesaj göndərilmir. Hər iş ayrıca kontekst alır.
+Bu protokol lokal sınaqdan keçib. Claude Pro polling axını canlı PASS (2026-12-15, TEST_REPORT). ChatGPT Plus event task-ı PR şərhini özü yazır (2026-12-15 canlı yoxlama, aşağıda); sayta tam GPT axını hələ NOT VERIFIED. Codex ChatGPT Work kimi təqdim edilmir. Mövcud şəxsi söhbətə mesaj göndərilmir. Hər iş ayrıca kontekst alır.
 
 ## GPT Work
 
@@ -35,6 +35,8 @@ ACADEMY-RESULT <uuid>
 Use the actual UUID. The next line starts the answer, or BLOCKED: <reason> or
 FAILED: <reason> if incomplete. Do not use paid APIs. Do not retry.
 ```
+
+**Canlı yoxlama (2026-12-15 20:16 UTC):** sahibin ChatGPT event task-ı (Plus) draft PR [#1](https://github.com/aze1411-cpu/valeh-ai-academy-private/pull/1) açılandan 95 saniyə sonra `ACADEMY-RESULT ed3133aa-…` şərhini yazdı. `performed_via_github_app`: ChatGPT Codex Connector (owner openai), id `1144995`; `comment.user.id` = `sender.id` = `359044420` (sahibin hesabı). Bu şərh `extractGptResult` yoxlamasından lokal keçir. Saytda `gpt` config: repo `aze1411-cpu/valeh-ai-academy-private`, app_id `1144995`, author_id `359044420`. Webhook və GitHub token hələ yoxdur, ona görə tam axın NOT VERIFIED.
 
 Adi tapşırıqlar yalnız private repo, GitHub tokeni, webhook sirri və hər iki rəqəmli ID ilə göndərilir. ID-lər məlum deyilsə yalnız yaddaşdan təcrid edilmiş smoke_test PR-ı yaradıla bilər. İlkin şərh qəbul edilmir. GitHub tətbiqinin şəxsiyyətini sahib yoxlamalıdır. İmzalanmış şərhdə yalnız sahibin adı varsa GPT müəllifliyi təsdiqlənmir.
 
