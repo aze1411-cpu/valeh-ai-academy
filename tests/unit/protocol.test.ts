@@ -50,3 +50,16 @@ describe("GPT webhook result extraction", () => {
     expect(md.toLowerCase()).toMatch(/data|məlumat/);
   });
 });
+
+it("requires both immutable sender and app IDs even for signed private PR events", () => {
+  const repo="aze1411-cpu/valeh-ai-academy-private";
+  const event={...payload(),repository:{full_name:repo,private:true},issue:{...payload().issue,number:7},
+    sender:{id:123}, comment:{...payload().comment,user:{id:123,type:"Bot"},performed_via_github_app:{id:456}}};
+  const pinned={author_id:"123",app_id:"456"};
+  const check=(e:object)=>extractGptResult("issue_comment",e,repo,pinned,now).ok;
+  expect(check(event)).toBe(true);
+  expect(check({...event,sender:{id:55}})).toBe(false);
+  expect(check({...event,comment:{...event.comment,performed_via_github_app:null}})).toBe(false);
+  expect(check({...event,repository:{full_name:repo,private:false}})).toBe(false);
+  expect(check({...event,comment:{...event.comment,body:"ACADEMY-RESULT "+TASK.replace("1111","2222")+"\nX"}})).toBe(false);
+});

@@ -13,8 +13,8 @@ export async function dispatchTasks(taskIds: string[]): Promise<{ ok: boolean; n
     const bad = r.results.filter((x) => !x.ok);
     const polled = r.results.some((x) => x.ok && x.reason === "POLL_MODE");
     const okNote = polled
-      ? "Növbədədir (QUEUED): Claude tokensiz rejimdə növbəti planlı yoxlamada cavab verəcək. Dərhal lazımdırsa Claude tətbiqində “Valeh AI Academy agent” → Run now."
-      : "Göndərildi (DISPATCHED).";
+      ? "Növbədədir (QUEUED): Claude işçisinin növbəni yoxlaması gözlənilir. Dərhal lazımdırsa Claude tətbiqində “Valeh AI Academy agent” → Run now."
+      : r.results.some(x=>x.reason==="waiting_for_gpt") ? "Claude GPT materialını gözləyir." : "Göndərildi (DISPATCHED).";
     return { ok: bad.length === 0, note: bad.length ? bad.map((b) => `${b.reason ?? b.status}`).join(", ") : okNote, results: r.results };
   } catch (e) {
     return { ok: false, note: `Bridge əlçatan deyil — tapşırıq növbədə qalır (QUEUED). ${(e as Error).message}` };

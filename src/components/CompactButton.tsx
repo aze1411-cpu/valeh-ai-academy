@@ -1,3 +1,4 @@
+import { dispatchTasks } from "../lib/actions";
 import { Moon, Zap } from "lucide-react";
 import { useState } from "react";
 import { humanError, supabase } from "../lib/supabase";
@@ -10,6 +11,16 @@ interface CompactResult { duplicate: boolean; run_id: string; status: string; ch
 export function CompactButton({ kind = "day_end", big = false, onDone }: { kind?: "day_end" | "compact_now"; big?: boolean; onDone?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<CompactResult | null>(null);
+  const summarize = async () => {
+    if(!res?.checkpoint_id || busy) return;
+    setBusy(true);
+    try {
+      const {data,error}=await supabase.rpc("request_summary",{p_checkpoint:res.checkpoint_id});
+      if(error) throw error;
+      const result=await dispatchTasks([data as string]);
+      toast(result.note+" Nəticə uzunmüddətli yaddaşda görünəcək.",result.ok?"info":"err");
+    } catch(e){toast(humanError(e),"err");} finally {setBusy(false);}
+  };
   const run = async () => {
     setBusy(true);
     try {
@@ -50,6 +61,7 @@ export function CompactButton({ kind = "day_end", big = false, onDone }: { kind?
             <div className="rounded-lg bg-zinc-50 p-3 text-xs text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
               Native /compact: <b>{res.native_compact ?? "NOT_AVAILABLE"}</b> — ChatGPT/Claude söhbətlərində rəsmi compact API-si yoxdur; ona görə xarici yaddaş (external memory) checkpoint-i yaradılır.
             </div>
+            {res.status==="VERIFIED" && res.checkpoint_id && <Button loading={busy} onClick={()=>void summarize()}>AI xülasəsi istə (abunə limitindən istifadə edir)</Button>}
             {res.steps && <StepList steps={res.steps} />}
           </div>
         )}

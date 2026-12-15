@@ -3,6 +3,7 @@
 import { hmacSha256Hex, json, serviceClient } from "../_shared/http.ts";
 import { extractGptResult, verifySignatureHeader } from "../_shared/protocol.ts";
 
+import { continueLesson } from "../_shared/dispatch.ts";
 const svc = serviceClient();
 
 Deno.serve(async (req) => {
@@ -16,9 +17,10 @@ Deno.serve(async (req) => {
   // Candidate secrets: env (single owner) or the owner's stored secret. The payload is not trusted before this check.
   const candidates: Array<{ owner: string | null; secret: string }> = [];
   const envSecret = Deno.env.get("GITHUB_WEBHOOK_SECRET");
-  if (envSecret) candidates.push({ owner: null, secret: envSecret });
+
   const { data: owners } = await svc.from("integration_settings").select("owner_id,config").eq("provider", "gpt");
   for (const o of owners ?? []) {
+    if(envSecret && owners?.length===1){candidates.push({owner:o.owner_id,secret:envSecret});continue;}
     const { data: s } = await svc.rpc("get_integration_secret", { p_owner: o.owner_id, p_name: "GITHUB_WEBHOOK_SECRET" });
     if (s) candidates.push({ owner: o.owner_id, secret: s as string });
   }
@@ -34,19 +36,18 @@ Deno.serve(async (req) => {
   try { payload = JSON.parse(raw); } catch { return json(req, { error: "invalid_json" }, 400); }
   const ownerRow = (owners ?? []).find((o) => (matched!.owner ? o.owner_id === matched!.owner : true));
   const repo = String((ownerRow?.config as Record<string, string> | undefined)?.repo ?? "");
-  if (!repo) return json(req, { ok: false, reason: "gpt_repo_not_configured" }, 200);
-  const check = extractGptResult(event, payload, repo, repo.split("/")[0]);
+  if (!ownerRow || !repo) return json(req, { ok: false, reason: "gpt_repo_not_configured" }, 200);
+  const check = extractGptResult(event, payload, repo, {author_id:ownerRow.config.author_id,app_id:ownerRow.config.app_id});
   if (!check.ok) {
     await svc.rpc("webhook_seen", { p_delivery_id: delivery, p_event: event, p_outcome: check.reason });
     return json(req, { ok: false, ignored: check.reason }, 200);
   }
+  const status = check.content?.match(/^(BLOCKED|FAILED)(?=[:\s]|$)/)?.[1] ?? "COMPLETED";
   const { data, error } = await svc.rpc("github_result", {
-    p_delivery_id: delivery, p_event: event, p_task_id: check.taskId, p_content: check.content, p_status: "COMPLETED",
+    p_owner:ownerRow.owner_id,p_pr:`https://github.com/${repo}/pull/${payload.issue.number}`,
+    p_delivery_id: delivery, p_event: event, p_task_id: check.taskId, p_content: check.content, p_status: status,
   });
   if (error) return json(req, { error: "store_failed" }, 500);
-  if (data?.ok && !data?.duplicate && !data?.duplicate_delivery) {
-    const { data: t } = await svc.from("agent_tasks").select("owner_id").eq("id", check.taskId).single();
-    if (t) await svc.rpc("mark_integration", { p_owner: t.owner_id, p_provider: "gpt", p_status: "VERIFIED", p_error: null });
-  }
-  return json(req, data ?? { ok: false });
+  if(data?.accepted && data.next_task) await continueLesson(ownerRow.owner_id,data.next_task);
+  return json(req, data ?? {ok:false});
 });

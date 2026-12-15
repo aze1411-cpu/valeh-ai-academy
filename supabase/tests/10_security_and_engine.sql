@@ -212,9 +212,9 @@ begin
   p := public.dispatch_prepare(gt, 'a0000000-0000-4000-8000-000000000001');
   perform pg_temp.ok((p ->> 'ok')::boolean, 'DAVAM resumes dispatch of the same queued task');
   perform public.dispatch_mark(gt, true, 'https://github.com/example/private/pull/1', null);
-  g1 := public.github_result('delivery-0001', 'issue_comment', gt, 'GPT konspekt: Functions, Variables …');
-  g2 := public.github_result('delivery-0001', 'issue_comment', gt, 'GPT konspekt: Functions, Variables …');
-  g3 := public.github_result('delivery-0002', 'issue_comment', gt, 'another copy');
+  g1 := public.github_result('delivery-0001', 'issue_comment', gt, 'GPT konspekt: Functions, Variables …', 'a0000000-0000-4000-8000-000000000001', 'https://github.com/example/private/pull/1');
+  g2 := public.github_result('delivery-0001', 'issue_comment', gt, 'GPT konspekt: Functions, Variables …', 'a0000000-0000-4000-8000-000000000001', 'https://github.com/example/private/pull/1');
+  g3 := public.github_result('delivery-0002', 'issue_comment', gt, 'another copy', 'a0000000-0000-4000-8000-000000000001', 'https://github.com/example/private/pull/1');
   perform pg_temp.ok((g1 ->> 'ok')::boolean, 'webhook result stored');
   perform pg_temp.ok((g2 ->> 'duplicate_delivery')::boolean, 'replayed webhook delivery ignored');
   perform pg_temp.ok((g3 ->> 'duplicate')::boolean, 'second delivery for same task does not duplicate');

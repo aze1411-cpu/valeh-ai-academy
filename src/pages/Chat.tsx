@@ -75,12 +75,12 @@ export default function Chat() {
     setMessages(null); setMsgErr(null);
     const load = async () => {
       const [m, t] = await Promise.all([
-        supabase.from("messages").select("*").eq("conversation_id", id).order("created_at").limit(500),
-        supabase.from("agent_tasks").select("*").eq("conversation_id", id).order("created_at").limit(500),
+        supabase.from("messages").select("*").eq("conversation_id", id).order("created_at",{ascending:false}).limit(500),
+        supabase.from("agent_tasks").select("*").eq("conversation_id", id).order("created_at",{ascending:false}).limit(500),
       ]);
       if (!alive) return;
-      if (m.error) setMsgErr(humanError(m.error)); else setMessages(m.data as Message[]);
-      if (!t.error) setTasks(t.data as AgentTask[]);
+      if (m.error) setMsgErr(humanError(m.error)); else {setMsgErr(null);setMessages((m.data as Message[]).reverse());}
+      if (!t.error) setTasks((t.data as AgentTask[]).reverse());
     };
     void load();
     const ch = supabase.channel(`chat-${id}-${crypto.randomUUID()}`)
@@ -95,7 +95,7 @@ export default function Chat() {
         if (!n?.id) return;
         setTasks((l) => (l.some((x) => x.id === n.id) ? l.map((x) => (x.id === n.id ? n : x)) : [...l, n]));
       })
-      .subscribe();
+      .subscribe(state=>{if(alive && state==="SUBSCRIBED") void load();});
     // Safety net when Realtime is unavailable: light polling while something is in flight.
     const iv = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 20_000);
     return () => { alive = false; clearInterval(iv); void supabase.removeChannel(ch); };
@@ -208,7 +208,7 @@ export default function Chat() {
       if (sources.some((s) => s.cached_analysis)) setNotice({ kind: "info", text: "Bu mənbə artıq analiz olunub — agent əvvəlki analizi istifadə edəcək, eyni URL yenidən araşdırılmayacaq." });
 
       const meta = { ...extraMeta, sources, attachments: uploaded.map(({ path, name, mime, size }) => ({ path, name, mime, size })), est_tokens: tokenEstimate };
-      const r = route;
+      const r = routeMessage(content,mode);
       const { data, error } = await supabase.rpc("enqueue_message", {
         p_conversation_id: convId, p_content: content, p_mode: mode, p_agents: r.agents, p_route_reason: r.reason,
         p_client_msg_id: crypto.randomUUID(), p_role_hints: r.roleHints, p_metadata: meta,
@@ -239,9 +239,9 @@ export default function Chat() {
     toast(r.provider_run_may_continue ? `Ləğv edildi. ${r.note ?? "Provayderdəki iş dayandırıla bilməyə bilər."}` : "Ləğv edildi (CANCELLED).", "info");
   };
   const retryTask = async (t: AgentTask) => {
-    const { error } = await supabase.rpc("retry_task", { p_task_id: t.id });
+    const { data: attempt, error } = await supabase.rpc("retry_task", { p_task_id: t.id });
     if (error) return toast(humanError(error), "err");
-    const d = await dispatchTasks([t.id]);
+    const d = await dispatchTasks([attempt.task_id]);
     toast(d.note, d.ok ? "ok" : "info");
   };
 
@@ -352,7 +352,7 @@ export default function Chat() {
                     <div className="mt-1.5 flex flex-wrap gap-1 text-[11px] opacity-90">{(m.metadata as { attachments: Array<{ name: string }> }).attachments.map((a) => <span key={a.name} className="rounded bg-black/10 px-1.5 py-0.5">📎 {a.name}</span>)}</div>
                   )}
                   {Array.isArray((m.metadata as { sources?: unknown[] }).sources) && ((m.metadata as { sources: Array<{ url: string; title?: string }> }).sources).length > 0 && m.role === "assistant" && (
-                    <div className="mt-2 border-t border-zinc-200 pt-1.5 text-xs dark:border-zinc-800">Mənbələr: {(m.metadata as { sources: Array<{ url: string; title?: string }> }).sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="mr-2 text-accent-600 underline">{s.title || s.url}</a>)}</div>
+                    <div className="mt-2 border-t border-zinc-200 pt-1.5 text-xs dark:border-zinc-800">Mənbələr: {(m.metadata as { sources: Array<{ url: string; title?: string }> }).sources.filter(s=>typeof s?.url==="string" && /^https:\/\//.test(s.url)).map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="mr-2 text-accent-600 underline">{typeof s.title==="string" ? s.title : s.url}</a>)}</div>
                   )}
                 </div>
                 {m.role === "user" && tasksFor(m.id).length > 0 && (

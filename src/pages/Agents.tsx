@@ -48,7 +48,7 @@ export default function Agents() {
     toast(d.note, d.ok ? "ok" : "info"); void reload();
   };
   const cancel = async (t: AgentTask) => { const { data: r, error } = await supabase.rpc("cancel_task", { p_task_id: t.id }); toast(error ? humanError(error) : (r as { note?: string }).note ?? "CANCELLED", error ? "err" : "info"); void reload(); };
-  const retry = async (t: AgentTask) => { const { error } = await supabase.rpc("retry_task", { p_task_id: t.id }); if (error) return toast(humanError(error), "err"); const d = await dispatchTasks([t.id]); toast(d.note, "info"); void reload(); };
+  const retry = async (t: AgentTask) => { const { data: attempt, error } = await supabase.rpc("retry_task", { p_task_id: t.id }); if (error) return toast(humanError(error), "err"); const d = await dispatchTasks([attempt.task_id]); toast(d.note, "info"); void reload(); };
 
   if (loading) return <div className="p-6"><Loading /></div>;
   if (error || !data) return <div className="p-6"><ErrorState error={error ?? ""} onRetry={reload} /></div>;
@@ -63,14 +63,15 @@ export default function Agents() {
       <div className="grid gap-4 md:grid-cols-2">
         {(["gpt", "claude"] as const).map((a) => {
           const i = st(a); const info = INFO[a];
-          const running = count(a, "RUNNING") + count(a, "DISPATCHED");
+          const running = count(a, "RUNNING");
           return (
             <Card key={a}>
               <div className="flex items-start justify-between"><div><div className="text-lg font-semibold">{info.name}</div><div className="text-xs text-zinc-500">{info.provider}</div></div>
                 <div className="flex flex-col items-end gap-1"><Badge>{i?.status ?? "NOT_CONFIGURED"}</Badge>{running > 0 && <Badge tone="RUNNING">işləyir · {running}</Badge>}</div></div>
               <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">{info.how}</p>
               <div className="mt-3 flex flex-wrap gap-1">{info.roles.map((r) => <span key={r} className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] dark:bg-zinc-800">{r}</span>)}</div>
-              <dl className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">{["QUEUED", "RUNNING", "COMPLETED", "BLOCKED"].map((s) => <div key={s} className="rounded-lg bg-zinc-50 p-2 dark:bg-zinc-950"><dt className="text-zinc-500">{s}</dt><dd className="text-base font-semibold">{count(a, s)}</dd></div>)}</dl>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-3">{["QUEUED", "DISPATCHED", "RUNNING", "COMPLETED", "BLOCKED","FAILED"].map((s) => <div key={s} className="rounded-lg bg-zinc-50 p-2 dark:bg-zinc-950"><dt className="text-zinc-500">{s}</dt><dd className="text-base font-semibold">{count(a, s)}</dd></div>)}</dl>
+              <p className="mt-2 text-xs">Son 60 iş üzrə saylar. DISPATCHED — göndəriş başlanıb. RUNNING — agent işi qəbul edib. COMPLETED — uğurlu cavab.</p>
               {i?.last_verified_at && <div className="mt-2 text-xs text-emerald-600">Son real yoxlama: {fmtDateTime(i.last_verified_at)}</div>}
               {i?.last_error && <div className="mt-2 text-xs text-red-600">Son xəta: {i.last_error}</div>}
               <div className="mt-4 flex flex-wrap gap-2">
@@ -86,7 +87,7 @@ export default function Agents() {
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           <li><Badge tone="BLOCKED">yoxdur</Badge> Native session continuation — rəsmi API ilə eyni ChatGPT/Claude söhbətinə davam etmək mümkün deyil.</li>
           <li><Badge tone="VERIFIED">aktiv</Badge> External memory continuation — hər tapşırıq checkpoint + compact yaddaş + əlaqəli mesajlarla başlayır.</li>
-          <li><Badge tone={st("claude")?.status === "VERIFIED" || st("gpt")?.status === "VERIFIED" ? "VERIFIED" : "NOT_CONFIGURED"}>{st("claude")?.status === "VERIFIED" || st("gpt")?.status === "VERIFIED" ? "aktiv" : "qurulmayıb"}</Badge> New event-triggered run — Claude API trigger / GPT PR hadisəsi.</li>
+          <li><Badge tone={st("claude")?.status === "VERIFIED" && st("claude")?.config.mode!=="poll" || st("gpt")?.status === "VERIFIED" ? "VERIFIED" : "NOT_CONFIGURED"}>{st("claude")?.status === "VERIFIED" && st("claude")?.config.mode!=="poll" || st("gpt")?.status === "VERIFIED" ? "aktiv" : "qurulmayıb"}</Badge> New event-triggered run — Claude API trigger / GPT PR hadisəsi.</li>
           <li><Badge tone="CONFIGURED">hazır</Badge> Manual fallback — agent işləməyəndə sual/cavab saytda saxlanılır, siz özünüz köçürə bilərsiniz.</li>
         </ul>
         <p className="mt-3 text-xs text-zinc-500">Model seçimi (Sonnet / Opus) Claude planlaşdırılmış tapşırığın öz ayarındadır; sayt saxta model seçicisi və ya saxta limit göstəricisi göstərmir.</p>
