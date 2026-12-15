@@ -147,8 +147,19 @@ test("GitHub webhook secret can be generated in the browser, copied and saved wr
   await expect(page.getByRole("button", { name: "Kopyala" })).toBeVisible();
   await expect(page.getByText("Issue comments")).toBeVisible();
   await page.getByRole("button", { name: "Saxla" }).last().click();
-  const call = state.rpcCalls.find((c) => c.name === "set_integration_secret");
-  expect(call?.body).toEqual({ p_name: "GITHUB_WEBHOOK_SECRET", p_value: secret });
+  await expect.poll(() => state.rpcCalls.find((c) => c.name === "set_integration_secret")?.body)
+    .toEqual({ p_name: "GITHUB_WEBHOOK_SECRET", p_value: secret });
+});
+
+test("owner writes one AI tutor instruction for GPT and Claude, capped at 1500 characters", async ({ page }) => {
+  const state = await mockSupabase(page);
+  await page.goto("./#/settings");
+  const box = page.getByLabel("Təlimat");
+  await expect(box).toHaveAttribute("maxlength", "1500");
+  await box.fill("  Bir-bir sual ver. Əvvəl ipucu, sonra cavab.  ");
+  await expect(page.getByText("47/1500 simvol")).toBeVisible();
+  await page.getByRole("button", { name: "Təlimatı saxla" }).click();
+  await expect.poll(() => state.inserts.find((i) => i.table === "profiles")?.body).toEqual({ agent_instructions: "Bir-bir sual ver. Əvvəl ipucu, sonra cavab." });
 });
 
 test("Chat shows whether Claude is in study mode and how to start it", async ({ page }) => {

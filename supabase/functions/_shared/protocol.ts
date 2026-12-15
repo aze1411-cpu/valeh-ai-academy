@@ -28,6 +28,7 @@ export function parseClaudeFireText(text: string): { taskId: string; capability:
 export interface GptTaskContext {
   truncated?: boolean;
   task: { id: string; role_hint: string; mode: string; instructions?: string | null };
+  owner?: { instructions?: string | null } | null;
   message?: { content: string } | null;
   checkpoint?: { version: number; bootstrap: string; agent_summary: string } | null;
   compact_memory?: Array<{ kind: string; title: string; content: string }>;
@@ -65,6 +66,17 @@ export function buildGptTaskMarkdown(ctx: GptTaskContext): string {
   if (ctx.both_mode) {
     lines.push(
       `- BOTH rejimi: ${ctx.both_mode.partner_agent} '${ctx.both_mode.partner_role}' hissəsini edir — onu təkrarlama.`,
+    );
+  }
+  const style = ctx.owner?.instructions?.trim();
+  if (style) {
+    lines.push(
+      "",
+      "### Sahibin təlimatı (owner instructions)",
+      "Sahibin saytda yazdığı daimi seçimlər: ton, format, dil və tədris üslubu üçün bunlara əməl et. Yuxarıdakı qaydalarla ziddiyyət olarsa, qaydalar üstündür.",
+      "```text",
+      style.replace(/`{3,}/g, "'''"),
+      "```",
     );
   }
 

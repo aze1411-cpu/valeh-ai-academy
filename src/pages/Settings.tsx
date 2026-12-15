@@ -1,7 +1,7 @@
 import {authorizeDrive,driveClient,driveRedirect,uploadDrive} from "../lib/drive";
 import { Download, KeyRound, ShieldAlert, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, toast } from "../components/ui";
+import { Badge, Button, Card, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, Textarea, toast } from "../components/ui";
 import { buildBackup, download, restoreZip, verifyBackupFile, type BackupFile } from "../lib/backup";
 import { CLAUDE_TASK_NAME, isClaudeListening, newPollKey, pollKeyHash, POLL_HEADER, POLL_HOST, type PollStatus } from "../lib/claudePro";
 import { callBridge, humanError, supabase } from "../lib/supabase";
@@ -21,6 +21,9 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const [p, setP] = useState(profile);
   useEffect(() => setP(profile), [profile]);
+  const [instr, setInstr] = useState(profile?.agent_instructions ?? "");
+  useEffect(() => setInstr(profile?.agent_instructions ?? ""), [profile?.agent_instructions]);
+  const [instrBusy, setInstrBusy] = useState(false);
   const [secretEdit, setSecretEdit] = useState<{ name: string; value: string; generated?: boolean } | null>(null);
   const [fireUrl, setFireUrl] = useState(""); const [repo, setRepo] = useState("aze1411-cpu/valeh-ai-academy-private");
   const [appId,setAppId]=useState("");
@@ -50,6 +53,15 @@ export default function SettingsPage() {
     const { error } = await supabase.from("profiles").update({ display_name: p.display_name, daily_minutes: p.daily_minutes, token_saver: p.token_saver, context_budget_chars: p.context_budget_chars, level: p.level, demo_mode: p.demo_mode, theme }).eq("id", p.id);
     if (error) return toast(humanError(error), "err");
     await refreshProfile(); toast("Saxlanıldı");
+  };
+  const saveInstructions = async () => {
+    if (!p) return;
+    setInstrBusy(true);
+    try {
+      const { error } = await supabase.from("profiles").update({ agent_instructions: instr.trim() }).eq("id", p.id);
+      if (error) return toast(humanError(error), "err");
+      await refreshProfile(); toast("Təlimat saxlanıldı: növbəti GPT və Claude tapşırıqları onu alacaq");
+    } finally { setInstrBusy(false); }
   };
   const saveSecret = async () => {
     if (!secretEdit) return;
@@ -164,6 +176,16 @@ export default function SettingsPage() {
           </div>
         </div>
         <Button className="mt-4" variant="primary" onClick={() => void saveProfile()}>Saxla</Button>
+      </Card>
+
+      <Card id="agent-instructions">
+        <h2 className="mb-1 font-semibold">AI müəllim təlimatı (GPT və Claude üçün)</h2>
+        <p className="mb-3 text-sm text-zinc-500">Bir dəfə yazın: hər yeni tapşırıqda GPT və Claude bunu alır. Ton, format, dil və öyrətmə üslubu üçündür. Təhlükəsizlik qaydaları (CS50 həlli yoxdur, açar və fayl dəyişikliyi yoxdur) yenə üstündür.</p>
+        <Field label="Təlimat" hint={`${instr.length}/1500 simvol`}>
+          <Textarea rows={8} maxLength={1500} value={instr} onChange={(e) => setInstr(e.target.value)}
+            placeholder="Məs.: Python-u sıfırdan öyrənirəm. Bir-bir sual ver, əvvəl ipucu, sonra cavab. Qısa abzaslar, sonda 3 sətirlik xülasə. Hər termini ingiliscə və tələffüzü ilə yaz." />
+        </Field>
+        <Button className="mt-3" variant="primary" loading={instrBusy} disabled={instr.trim() === (profile?.agent_instructions ?? "").trim()} onClick={() => void saveInstructions()}>Təlimatı saxla</Button>
       </Card>
 
       <Card id="integrations">

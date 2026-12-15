@@ -19,7 +19,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 # Rehearse an upgrade with incomplete migration history. The original baseline is never replayed.
 "${PSQL[@]}" -f "$ROOT/supabase/owner/preflight.sql" >/dev/null
-for f in "$ROOT"/supabase/migrations/202612150000{09,1[0-7]}_*.sql; do
+for f in "$ROOT"/supabase/migrations/202612150000{09,1[0-8]}_*.sql; do
   echo "reapply: $(basename "$f")"
   "${PSQL[@]}" -f "$f" >/dev/null
 done

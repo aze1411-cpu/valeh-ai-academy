@@ -6,15 +6,17 @@ Yenilənib: 2026-12-15, 22:55 Bakı. Miqrasiyalar 1–17 canlı, agent-api v5. �
 - Canlı baza `rzuyhszgeipizwnbsfrf`: miqrasiyalar 1–17 tətbiq olunub. Biznes layihəsi `kwjgvycrwhnhzlfvutqg` toxunulmayıb.
 - Edge: agent-api v5, github-webhook v2, bridge v2 (main ilə eyni kod).
 - Sayt: https://aze1411-cpu.github.io/valeh-ai-academy/ (GitHub Actions ilə Pages).
-- **Claude yalnız Claude Pro abunəliyi ilə** (sahibin qərarı, 2026-12-15). API açarı və API trigger tokeni yoxdur. Aktiv: “Valeh AI Academy · Dərs rejimi” (`trig_012x7Hhty8RqwTiTkzZWuGX1`). Söndürülüb: “Valeh AI Academy · Claude Pro” (`trig_011CbBSy42mcHDZEysk9pu63`), “Valeh AI Academy agent” (`trig_019QZbGHyxs5d5BwcqUAPsTm`, API rejimi).
+- **Claude yalnız Claude Pro abunəliyi ilə** (sahibin qərarı, 2026-12-15). API açarı və API trigger tokeni yoxdur. Aktiv: “Valeh AI Academy · Dərs rejimi” (`trig_01Rs9XGtU4W9EKtZFva848rE`). Söndürülüb: “Valeh AI Academy · Claude Pro” (`trig_011CbBSy42mcHDZEysk9pu63`), “Valeh AI Academy agent” (`trig_019QZbGHyxs5d5BwcqUAPsTm`, API rejimi).
 - Testlər və canlı nəticələr: [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Vəziyyət (22:52 Bakı)
 1. Claude Pro polling real sınağı PASS, inteqrasiya VERIFIED. Açar Default mühitində network secret kimidir (sahib əlavə edib).
-2. Sahibin qərarı: Claude yalnız dərs zamanı işləyir. “Valeh AI Academy · Dərs rejimi” (`trig_012x7Hhty8RqwTiTkzZWuGX1`, cron yoxdur) → Run now; dərs rejimi canlı sınaqdan keçib. Yeni-thread tapşırığı bu alətlərlə dəyişdirilmir: dəyişiklik üçün yenisini yarat, köhnəsini söndür.
+2. Sahibin qərarı: Claude yalnız dərs zamanı işləyir. “Valeh AI Academy · Dərs rejimi” (`trig_01Rs9XGtU4W9EKtZFva848rE`, cron yoxdur) → Run now; dərs rejimi canlı sınaqdan keçib. Yeni-thread tapşırığı bu alətlərlə dəyişdirilmir: dəyişiklik üçün yenisini yarat, köhnəsini söndür.
 3. GPT Work: VERIFIED and automatic. ChatGPT event-triggered task "Academy draft PR replies" answered PR #4 in 46 s with no manual step (2026-12-15 20:52 UTC); webhook accepted; github-webhook v3 closed the PR. Fallback: `Run` in the ChatGPT Work chat. Google Drive: NOT CONFIGURED.
 
 ## Növbəti sessiya üçün
 - Əvvəl `claude_poll_status` (sahib kimi) və ya Ayarlardakı “Claude son yoxlama” sahəsinə bax.
 - Açarı heç vaxt oxuma, çap etmə, prompta yazma.
 - Yeni-thread açan scheduled task-ı bu alətlərlə dəyişmək olmur: dəyişiklik üçün yenisini yarat, köhnəsini söndür.
+
+- 2026-12-16: Owner AI tutor instructions: Settings field → profiles.agent_instructions (migration 18 live) → context.owner.instructions for GPT (bridge v3) and Claude (new study-mode task trig_01Rs9XGtU4W9EKtZFva848rE; old trig_012x7Hhty8RqwTiTkzZWuGX1 switched off).

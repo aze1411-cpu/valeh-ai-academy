@@ -33,6 +33,10 @@ Adi tapşırıqlar yalnız private repo, GitHub tokeni, webhook sirri və hər i
 
 Webhook raw body üzrə HMAC-SHA256, issue_comment.created, private repo, PR nömrəsi, sender / comment.user ID, performed_via_github_app ID, başlıq, marker, vaxt və delivery yoxlayır. SQL eyni sahib, task, saxlanmış tam PR URL-i və üç saatlıq pəncərə tələb edir. Təkrar delivery və ikinci cavab yazılmır. Şərhin ilk məzmun sətrində BLOCKED və FAILED uğur sayılmır. Şərh PR ünvanı bazada yazılmadan gələrsə qəbul edilməyə bilər. Yeni PR açmazdan əvvəl həmin hadisəni araşdırın.
 
+## Sahibin AI müəllim təlimatı (2026-12-16)
+
+Sahib **Ayarlar → AI müəllim təlimatı** sahəsinə (1500 simvol, `profiles.agent_instructions`, RLS: yalnız öz sətri) bir dəfə yazır. `build_agent_context` onu `owner.instructions` kimi hər GPT və Claude tapşırığına qoşur (smoke test istisna). GPT faylında `## Tapşırıq` bölməsinin içində “Sahibin təlimatı” alt bölməsi olur; Claude Dərs rejimi təlimatı (`trig_01Rs9XGtU4W9EKtZFva848rE`) yalnız bu sahəni ton, format, dil və tədris üslubu üçün izləyir. Hər iki halda sabit qaydalar (CS50, açarlar, hostlar, cavab formatı) üstündür.
+
 ## Claude
 
 **Sahibin qərarı (2026-12-15): Claude yalnız Claude Pro abunəliyi ilə işləyir.** Anthropic Console API açarı və API trigger tokeni istifadə olunmur. Ödənişli API yoxdur.
@@ -40,7 +44,7 @@ Webhook raw body üzrə HMAC-SHA256, issue_comment.created, private repo, PR nö
 Axın (Pro polling):
 
 1. Sayt sualı `agent_tasks` növbəsinə QUEUED kimi yazır. Bridge Claude tapşırığını göndərmir (`POLL_MODE`).
-2. **Dərs rejimi (sahibin qərarı: “Yalnız mən dərs oxuyanda işləsin”).** Avtomatik vaxt cədvəli yoxdur. Sahib dərsə başlayanda Claude tətbiqində scheduled task **“Valeh AI Academy · Dərs rejimi”** (`trig_012x7Hhty8RqwTiTkzZWuGX1`, Default bulud mühiti) → **Run now** basır. Claude bir shell dövründə hər ~45 saniyədə `agent-api`-yə `{"action":"poll","agent":"claude"}` göndərir (gözləmə zamanı model işləmir), sual gələndə cavablayır və yenidən gözləyir. Ardıcıl iki boş dövr (~18 dəqiqə) və ya 90 dəqiqə sonra özü dayanır. Söhbət səhifəsi “Claude dərs rejimindədir / dayanıb” göstərir (`claude_poll_status.last_used_at` son 5 dəqiqədədirsə aktiv).
+2. **Dərs rejimi (sahibin qərarı: “Yalnız mən dərs oxuyanda işləsin”).** Avtomatik vaxt cədvəli yoxdur. Sahib dərsə başlayanda Claude tətbiqində scheduled task **“Valeh AI Academy · Dərs rejimi”** (`trig_01Rs9XGtU4W9EKtZFva848rE`, Default bulud mühiti) → **Run now** basır. Claude bir shell dövründə hər ~45 saniyədə `agent-api`-yə `{"action":"poll","agent":"claude"}` göndərir (gözləmə zamanı model işləmir), sual gələndə cavablayır və yenidən gözləyir. Ardıcıl iki boş dövr (~18 dəqiqə) və ya 90 dəqiqə sonra özü dayanır. Söhbət səhifəsi “Claude dərs rejimindədir / dayanıb” göstərir (`claude_poll_status.last_used_at` son 5 dəqiqədədirsə aktiv).
 3. Poll açarı tapşırığın mətnində yoxdur. Sahib onu Default mühitinə **network secret** kimi əlavə edir: host `rzuyhszgeipizwnbsfrf.supabase.co`, header `X-Academy-Poll-Key`, prefiks yoxdur. Anthropic proxy-si başlığı sorğuya özü əlavə edir, Claude açarı görmür.
 4. `agent_poll` açarın SHA-256 izini yoxlayır, ən köhnə QUEUED Claude işini kilidləyir və birdəfəlik capability verir. Sonra adi claim → submit.
 5. Əvvəlki “Valeh AI Academy · Claude Pro” (bir dəfəlik yoxlama) və “Valeh AI Academy agent” (API trigger) tapşırıqları söndürülüb.

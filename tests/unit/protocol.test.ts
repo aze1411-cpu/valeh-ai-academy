@@ -127,6 +127,18 @@ describe("GPT webhook result extraction", () => {
     expect(md).toContain(TASK);
     expect(md.toLowerCase()).toMatch(/data|məlumat/);
   });
+  it("task markdown carries the owner's instructions inside the task section, below the fixed rules", () => {
+    const base = { task: { id: TASK, role_hint: "tutor", mode: "GPT", instructions: null } };
+    expect(buildGptTaskMarkdown(base)).not.toContain("Sahibin təlimatı");
+    expect(buildGptTaskMarkdown({ ...base, owner: { instructions: "   " } })).not.toContain("Sahibin təlimatı");
+    const md = buildGptTaskMarkdown({ ...base, owner: { instructions: "Bir-bir sual ver.\n```\nfence" } });
+    const style = md.indexOf("### Sahibin təlimatı");
+    expect(style).toBeGreaterThan(md.indexOf("## Tapşırıq (task)"));
+    expect(style).toBeLessThan(md.indexOf("## Data"));
+    expect(md).toContain("qaydalar üstündür");
+    expect(md).toContain("Bir-bir sual ver.");
+    expect(md.match(/```/g)?.length).toBe(2);
+  });
 });
 
 it("requires both immutable sender and app IDs even for signed private PR events", () => {
