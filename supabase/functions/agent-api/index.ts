@@ -16,7 +16,8 @@ Deno.serve(async (req) => {
     // Claude Pro-only mode: a scheduled Claude task asks for the oldest QUEUED task with its narrow poll key.
     // The key normally arrives as the X-Academy-Poll-Key header, added by the Claude cloud environment's
     // network secret, so it is never part of the task prompt. A key in the body is still accepted.
-    const key = String(b.key ?? req.headers.get("x-academy-poll-key") ?? "").trim();
+    // The secret form pre-fills a "Bearer" prefix; accept the key with or without it.
+    const key = String(b.key ?? req.headers.get("x-academy-poll-key") ?? "").trim().replace(/^Bearer\s+/i, "");
     if (b.agent !== "claude" || !TOKEN_RE.test(key)) return json(req, { error: "invalid_poll_request" }, 400);
     const { data, error } = await svc.rpc("agent_poll", { p_agent: "claude", p_key: key });
     if (error) return json(req, { error: "poll_failed" }, 500);

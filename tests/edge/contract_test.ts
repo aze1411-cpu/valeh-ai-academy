@@ -120,6 +120,8 @@ Deno.test("agent-api takes the Pro-only poll key from the X-Academy-Poll-Key hea
   const polls = calls.filter((c) => c.url.endsWith("/agent_poll"));
   assert.equal(polls.length, 1);
   assert.equal(polls[0].body.p_key, k);
+  assert.equal((await agent(request({ action: "poll", agent: "claude" }, { "x-academy-poll-key": "Bearer " + k }))).status, 200);
+  assert.equal(calls.filter((c) => c.url.endsWith("/agent_poll")).at(-1)?.body.p_key, k);
 });
 Deno.test("agent-api requires explicit status and leaves verification to the transaction", async () => {
   calls.length = 0;
