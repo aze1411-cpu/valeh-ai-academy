@@ -3,8 +3,30 @@
 import { hmacSha256Hex, json, readText, serviceClient } from "../_shared/http.ts";
 import { extractGptResult, verifySignatureHeader } from "../_shared/protocol.ts";
 
-import { continueLesson } from "../_shared/dispatch.ts";
+import { continueLesson, secret } from "../_shared/dispatch.ts";
 const svc = serviceClient();
+
+// Best effort: an answered task PR is closed (not merged) so open drafts stay limited to unanswered work.
+async function closeTaskPr(owner: string, repo: string, number: number) {
+  try {
+    const token = await secret(owner, "GITHUB_TOKEN");
+    if (!token) return;
+    await fetch(`https://api.github.com/repos/${repo}/pulls/${number}`, {
+      method: "PATCH",
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "valeh-ai-academy-webhook",
+      },
+      body: JSON.stringify({ state: "closed" }),
+    }).then((r) => r.body?.cancel());
+  } catch {
+    // The result is already stored; a PR left open is harmless.
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "method_not_allowed" }, 405);
@@ -73,6 +95,7 @@ Deno.serve(async (req) => {
     p_status: status,
   });
   if (error) return json(req, { error: "store_failed" }, 500);
+  if (data?.accepted) await closeTaskPr(ownerRow.owner_id, repo, payload.issue.number);
   if (data?.accepted && data.next_task) await continueLesson(ownerRow.owner_id, data.next_task);
   return json(req, data ?? { ok: false });
 });

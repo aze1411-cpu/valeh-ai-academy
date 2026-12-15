@@ -86,6 +86,9 @@ Deno.test("signed private comment reaches exactly the expected owner/PR; tamperi
   assert.equal(results[0].body.p_pr, "https://github.com/test/academy/pull/7");
   assert.equal(results[0].body.p_owner, owner);
   assert.equal(results[0].body.p_status, "BLOCKED");
+  const close = calls.filter((c) => c.url === "https://api.github.com/repos/test/academy/pulls/7");
+  assert.equal(close.length, 1);
+  assert.deepEqual(close[0].body, { state: "closed" });
 });
 Deno.test("owner JWT gate and Claude 429 block without retry or leaked body", async () => {
   const d = { action: "dispatch", task_ids: [id] };

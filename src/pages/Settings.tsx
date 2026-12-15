@@ -196,7 +196,7 @@ export default function SettingsPage() {
             <Field label="Nəticə müəllifinin GitHub ID-si"><Input inputMode="numeric" value={authorId} onChange={e=>setAuthorId(e.target.value.trim())}/></Field>
           </div>
           <div className="flex flex-wrap gap-2"><Input className="flex-1" value={repo} onChange={(e) => setRepo(e.target.value.trim())} aria-label="Private repo" /><Button onClick={() => void saveConfig("gpt", { repo,app_id:appId,author_id:authorId })}>Saxla</Button></div>
-          <p className="mt-1 text-xs text-zinc-500">GPT cavabının GitHub-a geri yazılması hələ real testlə təsdiqlənməyib — ilk uğurlu nəticəyə qədər VERIFIED olmayacaq.</p>
+          <p className="mt-1 text-xs text-zinc-500">{status("gpt")?.status === "VERIFIED" ? "Real testlə təsdiqlənib. Cavab üçün ChatGPT tapşırığı işə düşməlidir (hadisə ilə və ya Çalışma söhbətində “Run”)." : "GPT cavabının sayta qayıtması hələ real testlə təsdiqlənməyib — ilk uğurlu nəticəyə qədər VERIFIED olmayacaq."}</p>
         </section>
         <section>
           <h3 className="mb-2 text-sm font-semibold">Gizli açarlar (write-only)</h3>

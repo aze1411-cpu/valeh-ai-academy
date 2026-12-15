@@ -18,17 +18,15 @@ Miqrasiyalar 1–16 canlı bazada tətbiq olunub (9–15 sahib tərəfindən SQL
 
 Açarı söhbətə, repoya, tapşırıq mətninə yazmayın. Anthropic Console API açarı yaratmayın. Bir dəfə, 0 AZN.
 
-## 3. GPT Work — ChatGPT tərəfi işləyir (2026-12-15), sayt bağlantısı üçün 2 addım qalıb
+## 3. GPT Work — tamamlandı, real sınaq PASS (2026-12-15)
 
-Yoxlanılıb: ChatGPT event task (GitHub → Pull request opened, private repo) sınaq PR-ına ([#1](https://github.com/aze1411-cpu/valeh-ai-academy-private/pull/1)) 95 saniyədə bir `ACADEMY-RESULT` şərhi yazdı. Şərhi **ChatGPT Codex Connector** (OpenAI, App ID `1144995`) sizin hesabınız adından (`359044420`) yazıb. Bu iki rəqəm və repo saytda artıq saxlanılıb. Həmin sınaq şərhi saytda qəbul edilmədi, çünki webhook hələ yox idi.
+GitHub token, webhook və ID-lər saxlanılıb. Real test: sayt PR açdı, ChatGPT cavab yazdı, sayt qəbul etdi, GPT VERIFIED.
 
-Qalan addımlar (iPhone-da Safari ilə olur):
+Gündəlik iş: saytda GPT-yə sual verin → ChatGPT-də **Çalışma** söhbətinə `Run` yazın → cavab 30–60 saniyəyə sayta gəlir.
 
-- **GitHub token.** [Fine-grained token](https://github.com/settings/personal-access-tokens/new) → ad `valeh-academy-bridge`, müddət 90 gün → **Only select repositories** → yalnız **valeh-ai-academy-private** → **Permissions**: **Contents** və **Pull requests** üçün **Read and write** → **Generate token** → kopyalayın. [Ayarlar](https://aze1411-cpu.github.io/valeh-ai-academy/#/settings) → **GitHub fine-grained token** → **Daxil et** → yapışdırın → **Saxla**. Başqa repo və icazə verməyin.
-- **Webhook.** Ayarlar → **GitHub webhook secret** → **Daxil et** → **Təsadüfi yarat** → **Kopyala** → **Saxla**. Sonra [Webhooks](https://github.com/aze1411-cpu/valeh-ai-academy-private/settings/hooks) → **Add webhook**: **Payload URL** `https://rzuyhszgeipizwnbsfrf.supabase.co/functions/v1/github-webhook`, **Content type** `application/json`, **Secret** kopyaladığınız dəyər, SSL aktiv, **Let me select individual events** → yalnız **Issue comments** → **Add webhook**. Recent deliveries-də ping 200 olmalıdır.
-- Sonra **AI agentləri → GPT Work → Real test**. Uğur: yeni PR-da bir nəticə, saytda COMPLETED və GPT VERIFIED.
+Avtomatik işə düşmə (istəyə bağlı, sahibin istəyi 2026-12-16): ChatGPT-də yeni söhbət → **Work** rejimi → [AI_BRIDGE](AI_BRIDGE.md#gpt-work)-dakı event-triggered task mətnini göndərin → Trigger/Condition/Prompt panellərini təsdiqləyin → saytda Real test. Şərh üçün ChatGPT təsdiq istəsə, onu Scheduled bölməsində təsdiqləyin.
 
-Token bitəndə (90 gün) yenisini eyni yolla saxlayın. Əlavə ödənişə razılıq verməyin.
+Token 2027-03-16-da bitir: eyni yolla yenisini saxlayın. Əlavə ödənişə razılıq verməyin.
 
 ## 4. İstəyə bağlı Google Drive
 
