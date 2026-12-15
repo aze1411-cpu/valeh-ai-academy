@@ -13,6 +13,7 @@ export interface Course {
   roadmap_month: number | null; academic_policy_url: string | null; verified_at: string | null; verification_note: string | null;
 }
 export interface Lesson {
+  source_verified_at?: string|null;
   id: string; owner_id: string | null; course_id: string; module_id: string | null; position: number; title: string; topic: string | null;
   video_url: string | null; youtube_id: string | null; notes_url: string | null; transcript_url: string | null; duration_minutes: number | null;
 }

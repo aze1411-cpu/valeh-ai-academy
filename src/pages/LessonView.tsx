@@ -22,6 +22,7 @@ export default function LessonView() {
       supabase.from("notes").select("*").eq("lesson_id", lesson.id).order("created_at", { ascending: false }),
       supabase.from("vocabulary").select("*").eq("lesson_id", lesson.id).order("term"),
     ]);
+    for(const response of [c, p, n, v]) if(response.error) throw response.error;
     return { lesson, course: c.data as Course, progress: p.data as LessonProgress | null, notes: (n.data ?? []) as Note[], vocab: (v.data ?? []) as Vocab[] };
   }, [id]);
 
@@ -89,7 +90,8 @@ export default function LessonView() {
             </div>
           ) : lesson.video_url ? <Card><a className="text-accent-600 underline" href={lesson.video_url} target="_blank" rel="noopener noreferrer">Videonu rəsmi səhifədə aç</a></Card> : null}
           <div className="flex flex-wrap gap-2">
-            {lesson.notes_url && <a href={lesson.notes_url} target="_blank" rel="noopener noreferrer"><Button size="sm"><FileText className="h-3.5 w-3.5" />Rəsmi qeydlər (notes)<ExternalLink className="h-3 w-3" /></Button></a>}
+            {!lesson.source_verified_at && <span className="text-xs">Mənbənin son yoxlaması · UNKNOWN</span>}
+            {lesson.notes_url && <a href={lesson.notes_url} target="_blank" rel="noopener noreferrer"><Button size="sm"><FileText className="h-3.5 w-3.5" />Dərs materialı (notes)<ExternalLink className="h-3 w-3" /></Button></a>}
             {lesson.transcript_url && <a href={lesson.transcript_url} target="_blank" rel="noopener noreferrer"><Button size="sm"><FileText className="h-3.5 w-3.5" />Rəsmi transkript<ExternalLink className="h-3 w-3" /></Button></a>}
             {lesson.video_url && <a href={lesson.video_url} target="_blank" rel="noopener noreferrer"><Button size="sm">YouTube<ExternalLink className="h-3 w-3" /></Button></a>}
           </div>

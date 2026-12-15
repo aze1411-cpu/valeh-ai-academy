@@ -109,11 +109,11 @@ begin
       order by rk desc limit case when p.token_saver then 2 else 5 end) rel;
   end if;
 
-  select jsonb_build_object('lesson', l.title, 'topic', l.topic, 'video_url', l.video_url, 'notes_url', l.notes_url,
+  select jsonb_build_object('lesson', l.title, 'topic', l.topic, 'video_url', l.video_url, 'notes_url', l.notes_url,'transcript_url',l.transcript_url,
                             'course', c.title, 'course_slug', c.slug, 'academic_policy_url', c.academic_policy_url)
     into v_lesson
     from public.lessons l join public.courses c on c.id = l.course_id
-   where (l.owner_id is null or l.owner_id=t.owner_id) and (c.owner_id is null or c.owner_id=t.owner_id) and l.id = coalesce(conv.lesson_id, case when t.source_type = 'lesson' then t.source_id end);
+   where (l.owner_id is null or l.owner_id=t.owner_id) and (c.owner_id is null or c.owner_id=t.owner_id) and l.id = coalesce(case when t.source_type in ('lesson','chat') then t.source_id end,conv.lesson_id);
   if v_lesson is null and conv.course_id is not null then
     select jsonb_build_object('course', c.title, 'course_slug', c.slug, 'academic_policy_url', c.academic_policy_url) into v_lesson
       from public.courses c where c.id = conv.course_id and (c.owner_id is null or c.owner_id=t.owner_id);
@@ -223,10 +223,17 @@ begin
     select new.owner_id,id,'long_term','summary','AI xülasəsi v'||version,new.agent_id,left(r.content,20000),5
     from public.memory_checkpoints where owner_id=new.owner_id and id=new.source_id;
   end if;
-  if new.agent_id<>'gpt' or new.source_type<>'chat' then return new; end if;
+  if new.source_type<>'chat' then return new; end if;
   select * into v from public.messages where id=new.source_message_id and owner_id=new.owner_id;
   select lesson_id,course_id into lesson,course from public.conversations where id=new.conversation_id and owner_id=new.owner_id;
-  if new.route_reason in ('lesson:both','lesson:gpt_material','video:lesson') then
+  if new.source_id is not null then
+    select id,course_id into lesson,course from public.lessons where id=new.source_id and (owner_id is null or owner_id=new.owner_id);
+  end if;
+  if new.agent_id='claude' and new.route_reason='video:lesson' then
+    insert into public.exercises(owner_id,title,description,course_id,lesson_id,source_message_id)
+      values(new.owner_id,'Müstəqil məşq və bilik yoxlaması',left(r.content,20000),course,lesson,r.message_id);
+  end if;
+  if new.agent_id='gpt' and new.route_reason in ('lesson:both','lesson:gpt_material','video:lesson') then
     insert into public.notes(owner_id,title,content,source_message_id,author,lesson_id,course_id)
       values(new.owner_id,left(v.content,120),r.content,r.message_id,'gpt',lesson,course);
     for u in select distinct m[1] from regexp_matches(v.content,'(https://[^\s)>\]]+)','g') m limit 5 loop

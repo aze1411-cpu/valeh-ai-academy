@@ -28,8 +28,9 @@ export default function SettingsPage() {
   const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string } | "down" | null>(null);
   const [client,setClient]=useState(driveClient);
   const [backupBusy, setBackupBusy] = useState(false); const [restoreRes, setRestoreRes] = useState<unknown>(null); const [delOpen, setDelOpen] = useState(false); const [delText, setDelText] = useState("");
-  const { data: integ, reload } = useAsync(async () => {
+  const { data: integ, error:setupError, reload } = useAsync(async () => {
     const [s, i] = await Promise.all([supabase.rpc("integration_secret_status"), supabase.from("integration_settings").select("*")]);
+    for(const response of [s, i]) if(response.error) throw response.error;
     return { secrets: (s.data ?? []) as Array<{ name: string; updated_at: string }>, settings: (i.data ?? []) as Array<{ provider: string; status: string; config: Record<string, string>; last_error: string | null; last_verified_at: string | null }> };
   }, []);
   useEffect(() => {
@@ -113,6 +114,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
       <PageHeader title="Ayarlar" en="Settings" />
+      {setupError && <p role="alert">{setupError} <Button onClick={()=>void reload()}>Yenidən yoxla</Button></p>}
       {integ && missing.length>0 && <Card><h2 className="font-semibold">Quraşdırma · çatışmayan addımlar</h2>
         <ul className="ml-5 list-disc text-sm">{missing.map(x=><li key={String(x)}>{x}</li>)}</ul></Card>}
       <Card>
@@ -135,7 +137,7 @@ export default function SettingsPage() {
         <h2 className="mb-1 font-semibold">AI inteqrasiyaları</h2>
         <p className="mb-4 text-sm text-zinc-500">Gizli açarlar yalnız serverdə saxlanılır: brauzer onları geri oxuya bilməz. Ödənişli API istifadə olunmur.</p>
         {bridge === "down" && <div className="mb-4"><NotConfigured title="Bridge əlçatan deyil">Ayarları saxlaya bilərsiniz, amma real göndərmə bridge deploy olunandan sonra işləyəcək.</NotConfigured></div>}
-        {bridge && bridge !== "down" && <div className="mb-4 rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-950"><div>Agent API URL: <code>{bridge.agent_api_url}</code></div><div>GitHub webhook URL: <code>{bridge.webhook_url}</code></div></div>}
+        {bridge && bridge !== "down" && <div className="mb-4 break-all rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-950"><div>Agent API URL: <code>{bridge.agent_api_url}</code></div><div>GitHub webhook URL: <code>{bridge.webhook_url}</code></div></div>}
         <section className="mb-5">
           <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude (scheduled task)</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge>{claudePoll && <Badge tone="CONFIGURED">polling</Badge>}</div>
           {claudePoll ? (

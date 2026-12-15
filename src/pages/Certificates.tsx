@@ -1,15 +1,27 @@
 import { Download, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Badge, Button, Card, Empty, ErrorState, Field, Input, Loading, Modal, PageHeader, Select, Textarea, toast } from "../components/ui";
+import {useAuth} from "../state/auth";
+import {validateFile,MAX_FILE_BYTES} from "../lib/files";
+import {download} from "../lib/backup";
 import { CERT_CATALOG } from "../data/certificates";
 import { humanError, supabase } from "../lib/supabase";
 import { useAsync } from "../state/useAsync";
 
-interface Cert { id: string; name: string; institution: string; course_id: string | null; kind: string; requirements: string | null; verification_url: string | null; credential_id: string | null; completed_on: string | null; linkedin_info: string | null; cv_info: string | null; status: string }
+interface Cert { file_path:string|null; id: string; name: string; institution: string; course_id: string | null; kind: string; requirements: string | null; verification_url: string | null; credential_id: string | null; completed_on: string | null; linkedin_info: string | null; cv_info: string | null; status: string }
 const KIND: Record<string, string> = { certificate: "Sertifikat", badge: "Nişan (badge)", paid_verified: "Ödənişli verified", course_access_only: "Yalnız pulsuz kurs (sertifikat yoxdur/təsdiqlənməyib)" };
 const STATUS: Record<string, string> = { planned: "planlaşdırılıb", in_progress: "davam edir", earned: "qazanılıb", expired: "vaxtı bitib" };
 
 export default function Certificates() {
+  const {userId}=useAuth();
+  const [pdf,setPdf]=useState<File|null>(null);
+  const [saving,setSaving]=useState(false);
+  const getPdf=async(path:string)=>{
+    if(!userId||!path.startsWith(userId+"/")) return;
+    const {data,error}=await supabase.storage.from("attachments").download(path);
+    if(error) return toast(humanError(error),"err");
+    download("certificate.pdf",data);
+  };
   const [edit, setEdit] = useState<Cert | null>(null);
   const { data, error, loading, reload } = useAsync(async () => {
     const { data, error } = await supabase.from("certificates").select("*").order("status").order("name");
@@ -28,9 +40,23 @@ export default function Certificates() {
     if (!edit) return;
     const { id, ...row } = edit;
     if (row.status === "earned" && !row.completed_on) return toast("“Qazanılıb” üçün bitirmə tarixi lazımdır.", "err");
+    if(saving || !userId) return;
+    if(row.verification_url && !/^https:\/\//.test(row.verification_url)) return toast("HTTPS linki tələb olunur","err");
+    setSaving(true);
+    try{
+    if(pdf){
+      if(pdf.size>MAX_FILE_BYTES) throw new Error("PDF 10 MB həddini keçir.");
+      const bytes=new Uint8Array(await pdf.arrayBuffer());
+      const v=validateFile(pdf.name,pdf.size,bytes);
+      if(!v.ok||v.mime!=="application/pdf") throw new Error("PDF düzgün deyil.");
+      row.file_path=userId+"/"+crypto.randomUUID()+".pdf";
+      const up=await supabase.storage.from("attachments").upload(row.file_path,bytes,{contentType:v.mime,upsert:false});
+      if(up.error) throw up.error;
+    }
     const { error } = await supabase.from("certificates").update({ ...row, verification_url: row.verification_url || null }).eq("id", id);
     if (error) return toast(humanError(error), "err");
     setEdit(null); void reload();
+    }catch(e){toast(humanError(e),"err");} finally {setSaving(false);}
   };
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
@@ -39,7 +65,7 @@ export default function Certificates() {
       {loading && <Loading />}{error && <ErrorState error={error} onRetry={reload} />}
       {data && !data.length && <Empty title="Hələ hədəf yoxdur" hint="Kataloqdan sertifikat hədəflərini əlavə edin." />}
       <div className="grid gap-3 md:grid-cols-2">{data?.map((c) => (
-        <Card key={c.id} className="cursor-pointer hover:border-accent-400" onClick={() => setEdit(c)}>
+        <Card key={c.id} className="cursor-pointer hover:border-accent-400" onClick={() => {setPdf(null);setEdit(c);}}>
           <div className="flex items-start justify-between gap-2"><div className="font-medium">{c.name}</div><Badge tone={c.status === "earned" ? "VERIFIED" : c.status === "in_progress" ? "RUNNING" : "QUEUED"}>{STATUS[c.status]}</Badge></div>
           <div className="text-xs text-zinc-500">{c.institution} · {KIND[c.kind]}</div>
           {c.requirements && <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{c.requirements}</p>}
@@ -48,6 +74,8 @@ export default function Certificates() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.name ?? ""} wide>
         {edit && (
           <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Sertifikat PDF (10 MB)"><Input type="file" accept=".pdf" onChange={e=>setPdf(e.target.files?.[0]??null)}/></Field>
+            {edit.file_path && <Button onClick={()=>void getPdf(edit.file_path!)}>PDF-i yüklə</Button>}
             <Field label="Status"><Select value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
             <Field label="Növ"><Select value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })}>{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
             <Field label="Bitirmə tarixi"><Input type="date" value={edit.completed_on ?? ""} onChange={(e) => setEdit({ ...edit, completed_on: e.target.value || null })} /></Field>
@@ -55,7 +83,7 @@ export default function Certificates() {
             <div className="sm:col-span-2"><Field label="Yoxlama linki (https://)"><Input type="url" value={edit.verification_url ?? ""} onChange={(e) => setEdit({ ...edit, verification_url: e.target.value })} /></Field></div>
             <Field label="LinkedIn üçün"><Textarea value={edit.linkedin_info ?? ""} onChange={(e) => setEdit({ ...edit, linkedin_info: e.target.value })} /></Field>
             <Field label="CV üçün"><Textarea value={edit.cv_info ?? ""} onChange={(e) => setEdit({ ...edit, cv_info: e.target.value })} /></Field>
-            <div className="sm:col-span-2"><Button variant="primary" onClick={() => void save()}>Saxla</Button></div>
+            <div className="sm:col-span-2"><Button variant="primary" loading={saving} onClick={() => void save()}>Saxla</Button></div>
           </div>
         )}
       </Modal>

@@ -22,7 +22,7 @@ export default function Memory() {
       supabase.from("memory_checkpoints").select("*").order("version", { ascending: false }).limit(20),
       supabase.from("compact_runs").select("*").order("started_at", { ascending: false }).limit(10),
     ]);
-    if (e.error) throw e.error;
+    for(const response of [e, c, r]) if(response.error) throw response.error;
     return { entries: e.data as MemoryEntry[], cps: (c.data ?? []) as Checkpoint[], runs: (r.data ?? []) as Run[] };
   }, [tier]);
   const search = async () => {

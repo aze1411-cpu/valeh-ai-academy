@@ -27,7 +27,7 @@ export default function Flashcards() {
       supabase.from("flashcards").select("*").lte("due_at", new Date().toISOString()).order("due_at").limit(100),
       supabase.from("vocabulary").select("*").limit(2000),
     ]);
-    if (c.error) throw c.error;
+    for(const response of [c, v]) if(response.error) throw response.error;
     const vocab = (v.data ?? []) as Vocab[];
     return { cards: (c.data as Flashcard[]).map((x) => ({ ...x, vocab: vocab.find((y) => y.id === x.vocabulary_id) ?? null })) as Card2[], vocab };
   }, []);

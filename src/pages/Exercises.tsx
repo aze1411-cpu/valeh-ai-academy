@@ -19,7 +19,7 @@ export default function Exercises() {
   const [sub, setSub] = useState("");
   const { data, error, loading, reload } = useAsync(async () => {
     const [e, r] = await Promise.all([supabase.from("exercises").select("*").order("created_at", { ascending: false }), supabase.from("exercise_results").select("*").order("created_at", { ascending: false })]);
-    if (e.error) throw e.error;
+    for(const response of [e, r]) if(response.error) throw response.error;
     return { ex: e.data as Exercise[], res: (r.data ?? []) as Result[] };
   }, []);
   const list = (data?.ex ?? []).filter((x) => filter === "all" || x.status === filter || (filter === "open" && x.status === "in_progress"));

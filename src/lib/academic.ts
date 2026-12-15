@@ -16,7 +16,7 @@ export interface HonestyCheck {
 
 export function checkAcademicHonesty(text: string, courseSlug?: string | null): HonestyCheck {
   const t = text.toLowerCase();
-  const asksSolution = /(həll et|həllini|solve|solution|cavabını yaz|kodunu yaz|write the code|tamamla|complete (my|the))/i.test(t);
+  const asksSolution = /(hell et|hellini|cavabini yaz|həll et|həllini|solve|solution|cavabını yaz|kodunu yaz|write the code|tamamla|complete (my|the))/i.test(t);
   const mentionsPset = /(problem set|pset\s*\d|psets?\/|final project|final layihə)/i.test(t) || CS50P_PSET_NAMES.some((n) => t.includes(n));
   const cs50 = (courseSlug ?? "").startsWith("cs50") || /cs50/i.test(t);
   if (mentionsPset && (asksSolution || cs50)) {

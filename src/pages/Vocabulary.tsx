@@ -22,7 +22,7 @@ export default function Vocabulary() {
   const [importing, setImporting] = useState(false);
   const { data, error, loading, reload } = useAsync(async () => {
     const [v, f] = await Promise.all([supabase.from("vocabulary").select("*").order("created_at", { ascending: false }).limit(2000), supabase.from("flashcards").select("id,vocabulary_id,due_at")]);
-    if (v.error) throw v.error;
+    for(const response of [v, f]) if(response.error) throw response.error;
     return { vocab: v.data as Vocab[], cards: (f.data ?? []) as Pick<Flashcard, "id" | "vocabulary_id" | "due_at">[] };
   }, []);
   const now = Date.now();

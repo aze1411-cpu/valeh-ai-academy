@@ -6,13 +6,14 @@ import { Badge, Button, Empty, ErrorState, Field, Input, Loading, Modal, Select,
 import { checkAcademicHonesty } from "../lib/academic";
 import { dispatchTasks, runCommand } from "../lib/actions";
 import { parseCommand } from "../lib/commands";
+import { download } from "../lib/backup";
 import { safeFileName, sha256Hex, validateFile } from "../lib/files";
 import { routeMessage, type Mode } from "../lib/router";
 import { callBridge, humanError, supabase } from "../lib/supabase";
 import { fmtDateTime } from "../lib/time";
 import { estimateTokens, formatTokens } from "../lib/tokens";
 import type { AgentTask, Conversation, Course, Lesson, Message } from "../lib/types";
-import { extractUrls, normalizeUrl, parseYouTube } from "../lib/youtube";
+import { learningSource, extractUrls, normalizeUrl, parseYouTube } from "../lib/youtube";
 import { useAuth } from "../state/auth";
 import { useOnline } from "../state/online";
 
@@ -141,8 +142,8 @@ export default function Chat() {
   };
 
   const send = async (override?: string, extraMeta: Record<string, unknown> = {}) => {
-    const content = (override ?? text).trim();
-    if (!content || !userId || sending) return;
+    const content = override ?? text;
+    if (!content.trim() || !userId || sending) return;
     if (!online) return toast("Offline — mesaj göndərilmədi.", "err");
     setNotice(null);
 
@@ -209,14 +210,22 @@ export default function Chat() {
 
       const meta = { ...extraMeta, sources, attachments: uploaded.map(({ path, name, mime, size }) => ({ path, name, mime, size })), est_tokens: tokenEstimate };
       const r = routeMessage(content,mode);
-      const { data, error } = await supabase.rpc("enqueue_message", {
-        p_conversation_id: convId, p_content: content, p_mode: mode, p_agents: r.agents, p_route_reason: r.reason,
+      const source=mode==="AUTO"||mode==="BOTH"?learningSource(content):null;
+      const { data, error } = source && !uploaded.length ? await supabase.rpc("enqueue_learning",{
+        p_conversation_id:convId,p_content:content,p_url:source,p_lesson_id:current?.lesson_id??null,
+      }) : await supabase.rpc("enqueue_message", {
+        p_conversation_id: convId, p_content: content, p_mode: r.agents.length===2?"BOTH":mode, p_agents: r.agents, p_route_reason: r.reason,
         p_client_msg_id: crypto.randomUUID(), p_role_hints: r.roleHints, p_metadata: meta,
       });
       if (error) throw error;
       const res = data as { message_id: string; duplicate: boolean; task_ids: string[] };
+      if(source && res.duplicate){
+        nav("/chat/"+data.conversation_id);
+        toast("Mövcud dərs açıldı. Təkrar AI sorğusu göndərilmədi.","info");setText("");return;
+      }
       for (const u of uploaded) {
-        await supabase.from("attachments").insert({ conversation_id: convId, message_id: res.message_id, storage_path: u.path, file_name: u.name, mime_type: u.mime, size_bytes: u.size, sha256: u.sha256 });
+        const linked=await supabase.from("attachments").insert({ conversation_id: convId, message_id: res.message_id, storage_path: u.path, file_name: u.name, mime_type: u.mime, size_bytes: u.size, sha256: u.sha256 });
+        if(linked.error) toast("Fayl saxlanıb, mesajla əlaqələndirilmədi.","err");
       }
       setText(""); setFiles([]);
       if (current && current.title === "Yeni söhbət") void updateConv({ title: content.slice(0, 60) });
@@ -237,6 +246,12 @@ export default function Chat() {
     if (error) return toast(humanError(error), "err");
     const r = data as { note?: string; provider_run_may_continue?: boolean };
     toast(r.provider_run_may_continue ? `Ləğv edildi. ${r.note ?? "Provayderdəki iş dayandırıla bilməyə bilər."}` : "Ləğv edildi (CANCELLED).", "info");
+  };
+  const fetchAttachment = async (path:string,name:string) => {
+    if(!userId||!path?.startsWith(userId+"/")) return;
+    const {data,error}=await supabase.storage.from("attachments").download(path);
+    if(error) return toast(humanError(error),"err");
+    download(safeFileName(name),data);
   };
   const retryTask = async (t: AgentTask) => {
     const { data: attempt, error } = await supabase.rpc("retry_task", { p_task_id: t.id });
@@ -349,7 +364,7 @@ export default function Chat() {
                 <div className={cx("max-w-full rounded-2xl px-4 py-2.5", m.role === "user" ? "bg-accent-600 text-white sm:max-w-[85%] [&_.prose-chat_a]:text-white" : "border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/60")}>
                   {m.role === "user" ? <div className="whitespace-pre-wrap text-[14.5px]">{m.content}</div> : <Markdown text={m.content} />}
                   {Array.isArray((m.metadata as { attachments?: unknown[] }).attachments) && ((m.metadata as { attachments: Array<{ name: string }> }).attachments).length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1 text-[11px] opacity-90">{(m.metadata as { attachments: Array<{ name: string }> }).attachments.map((a) => <span key={a.name} className="rounded bg-black/10 px-1.5 py-0.5">📎 {a.name}</span>)}</div>
+                    <div className="mt-1.5 flex flex-wrap gap-1 text-[11px] opacity-90">{(m.metadata as { attachments: Array<{ name: string;path:string }> }).attachments.map((a) => <button onClick={()=>void fetchAttachment(a.path,a.name)} key={a.path} className="rounded bg-black/10 px-1.5 py-0.5">📎 {a.name}</button>)}</div>
                   )}
                   {Array.isArray((m.metadata as { sources?: unknown[] }).sources) && ((m.metadata as { sources: Array<{ url: string; title?: string }> }).sources).length > 0 && m.role === "assistant" && (
                     <div className="mt-2 border-t border-zinc-200 pt-1.5 text-xs dark:border-zinc-800">Mənbələr: {(m.metadata as { sources: Array<{ url: string; title?: string }> }).sources.filter(s=>typeof s?.url==="string" && /^https:\/\//.test(s.url)).map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="mr-2 text-accent-600 underline">{typeof s.title==="string" ? s.title : s.url}</a>)}</div>

@@ -22,7 +22,7 @@ export default function Agents() {
       supabase.from("agent_tasks").select("*").order("created_at", { ascending: false }).limit(60),
       supabase.from("system_state").select("dispatch_paused,paused_at,paused_reason").maybeSingle(),
     ]);
-    if (t.error) throw t.error;
+    for(const response of [s, t, st]) if(response.error) throw response.error;
     return { integ: (s.data ?? []) as Integration[], tasks: t.data as AgentTask[], state: st.data as { dispatch_paused: boolean; paused_at: string | null } | null };
   }, []);
   useEffect(() => { callBridge<Record<string, unknown>>({ action: "status" }).then(setBridge).catch(() => setBridge("down")); }, []);

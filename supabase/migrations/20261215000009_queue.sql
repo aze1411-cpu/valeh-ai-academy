@@ -329,8 +329,8 @@ begin
       if p_status='COMPLETED' then
         perform public.mark_integration(t.owner_id,t.agent_id,'VERIFIED',null);
         insert into public.lesson_progress(owner_id,lesson_id,status,started_at)
-          select t.owner_id,c.lesson_id,'in_progress',now() from public.conversations c
-          where c.id=t.conversation_id and c.owner_id=t.owner_id and c.lesson_id is not null
+          select t.owner_id,coalesce(t.source_id,c.lesson_id),'in_progress',now() from public.conversations c
+          where c.id=t.conversation_id and c.owner_id=t.owner_id and coalesce(t.source_id,c.lesson_id) is not null and t.source_type='chat'
           on conflict(owner_id,lesson_id) do update set status='in_progress', started_at=coalesce(lesson_progress.started_at,now())
           where lesson_progress.status='not_started';
       else
