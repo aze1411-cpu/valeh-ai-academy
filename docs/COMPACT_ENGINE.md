@@ -1,10 +1,9 @@
-# Compact Engine — “GÜNÜ BİTİR — COMPACT & SAVE”
+# Günün yadda saxlanması
 
-`compact_day(p_run_type 'day_end'|'compact_now')` — bir tranzaksiyada 15 addım:
-1 aktiv tapşırıqlar yoxlanılır · 2 yeni dispatch dayandırılır (compact_in_progress) · 3 yarımçıq işlər siyahısı · 4 arxiv bütövlüyü (SHA-256) · 5 GPT xülasəsi · 6 Claude xülasəsi · 7 vahid checkpoint · 8 yeni terminlər → sözlük + flashcard · 9 imtahan nəticələri · 10 zəif mövzular → compact yaddaş · 11 bitməmiş dərslər · 12 sabahın planı (`generate_daily_plan(+1)`) · 13 yaddaş versiyası · 14 bootstrap konteksti · 15 növbəti günə hazır.
+1. **GÜNÜ BİTİR** və **COMPACT NOW** əmri `compact_day` funksiyasını çağırır. Model çağırışı yoxdur. Arxiv yoxlanır, agentlərin son üç qəbul edilmiş nəticəsindən parçalar, mənbə ID-ləri, son dərs/faiz, qərarlar, güclü və zəif mövzular, imtahan nəticələri, terminlər, açıq işlər, sabahın planı və başlanğıc konteksti ayrıca saxlanılır. Formatı səhv olan termin sonradan baxılması üçün aktiv qalır.
+2. Ortaq yaddaşda əmrin nəticə pəncərəsindən **AI xülasəsi istə** seçilə bilər. Bu əlavə addım abunə limitindən istifadə edir. Son VERIFIED checkpoint, mesaj və təsdiqlənmiş agent tələb olunur. Bir iş hər iki tərəfin mövcud materialını ümumiləşdirir. Trigger rejimli Claude üstün tutulur, GPT ikinci seçimdir. Eyni checkpoint üçün ikinci iş yaradılmır. Nəticə `agent_responses` və uzunmüddətli yaddaşda saxlanır. Tarixçə kəsilmiş ola bilər. İnteqrasiya olmayanda deterministik checkpoint kifayətdir.
+3. **Native compact — NOT_AVAILABLE**. Bu adapterlər mövcud provayder sessiyasına daxili compact əmri göndərmir. Davamlılıq Supabase məlumatı ilə qurulur.
 
-- **İdempotent**: açar = girişlərin barmaq izi (`fp:<sha256>`); dəyişiklik yoxdursa eyni nəticə qaytarılır, ikinci checkpoint yaranmır.
-- **Status**: VERIFIED (hamısı OK) / PARTIAL (məs. işləyən agent tapşırığı var — gün “bağlandı” sayılmır) / BLOCKED.
-- **Native /compact**: `NOT_AVAILABLE` — ChatGPT/Claude söhbətləri üçün rəsmi compact API yoxdur; bu açıq göstərilir. Xülasələr deterministikdir (model çağırışı yoxdur, token sərf olunmur) və “(deterministic, no model call)” ilə işarələnir.
-- **COMPACT NOW**: istənilən vaxt eyni mexanizm (`compact_now`).
-- Yeni sessiya (`new_session`) son checkpoint-in bootstrap kontekstindən başlayır, yaddaş silinmir.
+Aktiv QUEUED, DISPATCHED və ya RUNNING işi varsa status PARTIAL, arxiv uyğunsuzdursa BLOCKED olur. VERIFIED yalnız həmin snapshot üçün yoxlamadır. Bu nəticədən sonra istənilən əlavə xülasə ayrıca işdir. Açıq olduğu müddətdə növbəti bağlama PARTIAL olur. Eyni gün, əməliyyat və giriş barmaq izi təkrar checkpoint yaratmır. İki müxtəlif əməliyyat ayrıca qeyddir. Mətnlər silinmir.
+
+Məhdudiyyət — qərarlar və səhvlər mövcud qeydlərdən götürülür. Hər sərbəst mətndəki faktın avtomatik tanınması təmin edilmir.

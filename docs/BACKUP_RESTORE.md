@@ -1,8 +1,13 @@
-# Backup və bərpa (BACKUP / RESTORE)
+# Backup və bərpa
 
-- **BACKUP** (komanda və ya Ayarlar → BACKUP): bütün şəxsi cədvəllər (28 cədvəl: söhbətlər, mesajlar, konspektlər, sözlük, flashcard, testlər, yaddaş, checkpoint-lər, tapşırıqlar…) JSON faylına, oxunaqlı hissə Markdown faylına yazılır.
-- Fayl `format: valeh-ai-academy-backup`, `version: 1`, server **manifesti** (`backup_manifest()`: hər cədvəlin sayı + arxiv hash-i) və `tables` blokunun **SHA-256** cəmini saxlayır. Yükləmədən sonra brauzer sayları manifestlə müqayisə edir; uyğun gəlməsə xəbərdarlıq edir.
-- **Bərpa** (Ayarlar → Bərpa et): 1) SHA-256 yoxlanılır, 2) `restore_backup()` hər mesajın `content_sha256`-sını yoxlayır — bir dənə də uyğunsuzluq olsa **heç nə bərpa olunmur** (22023), 3) sətirlər `owner_id = auth.uid()` ilə yazılır (başqasının adına yazmaq mümkün deyil), 4) `on conflict do nothing` — təkrar bərpa dublikat yaratmır.
-- Test: `supabase/tests/10_security_and_engine.sql` — backup → sil → bərpa → saylar və arxiv hash-i eynidir; dəyişdirilmiş backup rədd edilir.
-- Saxlama: faylı Google Drive-da “Valeh AI Academy/Backups” qovluğunda saxlayın (avtomatik Drive yazısı NOT CONFIGURED).
-- Fayllar (storage-dakı əlavələr) backup-a daxil deyil — yalnız metadata (`attachments`). Vacib PDF-ləri ayrıca saxlayın.
+**Ayarlar → BACKUP** və ya chat-da **BACKUP** bir ZIP yaradır. Cari limit 100 MiB, hər əlavə 10 MiB-dir. Limit aşılarsa ixrac xəta ilə dayanır. Hissələrə ayırma yoxdur. Arxiv şifrələnmir. Onu şəxsi yerdə saxlayın.
+
+- `database.json` şəxsi təhsil cədvəlləri, mesajlar, nəticələr, yaddaş, mənbələr, kartlar, testlər, dərs irəliləyişi, sertifikatlar və əlaqəli metadatadır. Auth hesabı, sistem konfiqurasiyası, private sxem, integration_settings, API tokenləri və poll açarı ixrac edilmir. Yazışmaya daxil etdiyiniz şəxsi mətn arxivdə qalır.
+- `files/<owner>/<file>` sahibin private attachments qovluğundakı faylları, sertifikat PDF-lərini və metadatada göstərilən obyektləri saxlayır. Fayl çatışmırsa uğurlu backup göstərilmir. `export.md` oxumaq üçündür.
+- `manifest.json` versiya 2, sahib, JSON, Markdown və hər faylın SHA-256 izləridir. SHA-256 təsadüfi zədələnməni aşkarlayır. Həm məlumatı, həm də manifesti dəyişə bilən şəxsdən qorumaq üçün rəqəmsal imza tələb olunardı. Yalnız öz yaratdığınız arxivi açın.
+
+**Ayarlar → Bərpa et**. Eyni Auth UID və uyğun kataloq tələb olunur. Tətbiq öz sıxılmamış ZIP formatını, fayl yollarını, növləri, ölçüləri, hash-ləri və sahib uyğunluğunu yoxlayır. Eyni fayl yenidən yazılmır. Fərqli fayl eyni yoldadırsa proses dayanır. Mövcud sətirlər dəyişdirilmir. Köhnə aktiv agent işi avtomatik işə düşmür. Köhnə SHA-256-li JSON fiziki faylları bərpa edə bilməz.
+
+Storage ilə SQL ayrı xidmətlərdir. SQL xətasında əvvəl yüklənmiş obyektlər qala bilər. Səbəb aradan qalxdıqdan sonra eyni ZIP-i yenidən seçmək olar. İxrac çoxsaylı sorğudur, dəyişən məlumat üçün tam tranzaksiya snapshot-u deyil. Sakit vaxt seçin. Böyük JSON-a şəbəkə və server ölçü limitləri də tətbiq edilir.
+
+Google Drive aktivləşdirilməyib. [İstəyə bağlı OAuth](OWNER_FINAL_ACTIONS.md) yalnız `drive.file` istəyir. Token brauzer yaddaşında bir yükləmə üçün istifadə olunur, bazaya yazılmır. Bərpa üçün Drive-dan ZIP-i yükləyin. Mövcud ChatGPT Drive qoşması sayta OAuth səlahiyyəti vermir. Pulsuz alternativ lokal ZIP-dir.
