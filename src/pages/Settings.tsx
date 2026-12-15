@@ -1,7 +1,8 @@
+import {authorizeDrive,driveClient,driveRedirect,uploadDrive} from "../lib/drive";
 import { Download, KeyRound, ShieldAlert, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, toast } from "../components/ui";
-import { buildBackup, download, verifyBackupFile, type BackupFile } from "../lib/backup";
+import { buildBackup, download, restoreZip, verifyBackupFile, type BackupFile } from "../lib/backup";
 import { callBridge, humanError, supabase } from "../lib/supabase";
 import { bakuDate, fmtDateTime } from "../lib/time";
 import { useAuth } from "../state/auth";
@@ -25,6 +26,7 @@ export default function SettingsPage() {
   const [authorId,setAuthorId]=useState("");
   const [claudeTrigger, setClaudeTrigger] = useState(false);
   const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string } | "down" | null>(null);
+  const [client,setClient]=useState(driveClient);
   const [backupBusy, setBackupBusy] = useState(false); const [restoreRes, setRestoreRes] = useState<unknown>(null); const [delOpen, setDelOpen] = useState(false); const [delText, setDelText] = useState("");
   const { data: integ, reload } = useAsync(async () => {
     const [s, i] = await Promise.all([supabase.rpc("integration_secret_status"), supabase.from("integration_settings").select("*")]);
@@ -56,19 +58,29 @@ export default function SettingsPage() {
     if (error) return toast(humanError(error), "err");
     toast("Konfiqurasiya saxlanıldı (CONFIGURED). VERIFIED yalnız real test uğurlu olanda olur."); void reload();
   };
-  const doBackup = async () => {
+  const doBackup = async (drive=false) => {
     if (!userId) return;
     setBackupBusy(true);
     try {
+      const token=drive?await authorizeDrive(client):null;
       const b = await buildBackup(userId);
-      download(`valeh-ai-academy-backup-${bakuDate()}.json`, b.json);
-      download(`valeh-ai-academy-export-${bakuDate()}.md`, b.markdown, "text/markdown");
+      if(token){
+        await uploadDrive(token,b.zip,`valeh-ai-academy-${bakuDate()}.zip`);
+        toast("Backup Google Drive-a yükləndi.");return;
+      }
+      download(`valeh-ai-academy-backup-${bakuDate()}.zip`, b.zip);
       toast(b.manifestOk ? `Backup hazırdır. Bütün cədvəllər server sayları ilə uyğundur. SHA-256 ${b.sha256.slice(0, 12)}…` : "Backup yükləndi, lakin bəzi sayılar uyğun deyil — yenidən cəhd edin.", b.manifestOk ? "ok" : "err");
     } catch (e) { toast(humanError(e), "err"); }
     finally { setBackupBusy(false); }
   };
   const doRestore = async (file: File) => {
     try {
+      if(!userId) return;
+      if(file.name.toLowerCase().endsWith(".zip")){
+        if(file.size>100*1024*1024) throw new Error("100 MB həddi aşıldı.");
+        setRestoreRes(await restoreZip(userId,new Uint8Array(await file.arrayBuffer())));
+        return;
+      }
       if (file.size > 50 * 1024 * 1024) throw new Error("Fayl çox böyükdür (50 MB limit).");
       const parsed = JSON.parse(await file.text()) as BackupFile;
       const v = await verifyBackupFile(parsed);
@@ -159,17 +171,23 @@ export default function SettingsPage() {
             </li>))}</ul>
         </section>
         <section className="mt-5 grid gap-3 sm:grid-cols-2">
-          <NotConfigured title="Google Drive — NOT CONFIGURED">Sayt üçün Google OAuth client qurulmayıb. Əvəzində BACKUP (JSON + Markdown) faylını Drive-a özünüz yükləyə bilərsiniz.</NotConfigured>
+          <div className="space-y-2 text-sm">
+            <strong>Google Drive · {client?"OAuth təsdiqi lazımdır":"NOT CONFIGURED"}</strong>
+            <Field label="Google OAuth Client ID (public)"><Input value={client} onChange={e=>setClient(e.target.value.trim())}/></Field>
+            <p className="break-all">Redirect URI — {driveRedirect}</p>
+            <Button disabled={!client} loading={backupBusy} onClick={()=>void doBackup(true)}>İcazə ver və ZIP-i Drive-a yüklə</Button>
+            <p>Yalnız bu ixrac üçün. Şifrələnməmiş şəxsi faylı paylaşmayın.</p>
+          </div>
           <div className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800"><div className="font-semibold">GitHub Pages</div><div className="mt-1 text-zinc-500">Sayt GitHub Actions ilə yerləşdirilir. Yalnız təhlükəsiz frontend kodu public repodadır.</div></div>
         </section>
       </Card>
 
       <Card>
         <h2 className="mb-1 font-semibold">Backup və bərpa</h2>
-        <p className="mb-3 text-sm text-zinc-500">BACKUP: bütün şəxsi məlumat JSON + Markdown. Server manifesti ilə sayılar yoxlanılır, faylın SHA-256 cəmi yazılır. Bərpa zamanı mesaj hash-ləri yoxlanılır; dəyişdirilmiş fayl rədd edilir; mövcud qeydlər təkrarlanmır.</p>
+        <p className="mb-3 text-sm text-zinc-500">BACKUP: ZIP (100 MB) — şəxsi cədvəllər, əlavələr, JSON və Markdown. Köhnə JSON-da fiziki əlavələr yoxdur. Server manifesti ilə sayılar yoxlanılır, faylın SHA-256 cəmi yazılır. Bərpa zamanı mesaj hash-ləri yoxlanılır; dəyişdirilmiş fayl rədd edilir; mövcud qeydlər təkrarlanmır.</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => void doBackup()} loading={backupBusy}><Download className="h-4 w-4" />BACKUP</Button>
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white px-3.5 text-sm font-medium ring-1 ring-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:ring-zinc-800"><Upload className="h-4 w-4" />Bərpa et (restore)<input type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void doRestore(f); e.target.value = ""; }} /></label>
+          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white px-3.5 text-sm font-medium ring-1 ring-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:ring-zinc-800"><Upload className="h-4 w-4" />Bərpa et (restore)<input type="file" accept=".zip,.json,application/zip,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void doRestore(f); e.target.value = ""; }} /></label>
         </div>
       </Card>
 

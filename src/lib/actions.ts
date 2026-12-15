@@ -56,8 +56,7 @@ export async function runCommand(cmd: Command, owner: string): Promise<CommandRe
     case "BACKUP": {
       const b = await buildBackup(owner);
       const day = bakuDate();
-      download(`valeh-ai-academy-backup-${day}.json`, b.json);
-      download(`valeh-ai-academy-export-${day}.md`, b.markdown, "text/markdown");
+      download(`valeh-ai-academy-backup-${day}.zip`, b.zip);
       return { ok: b.manifestOk, title: b.manifestOk ? "Backup yükləndi — sayılar server manifesti ilə uyğundur" : "Backup yükləndi, amma sayılar manifestlə uyğun deyil", detail: `SHA-256: ${b.sha256.slice(0, 16)}…`, data: b.counts };
     }
     case "YENI_SESSIYA": {
