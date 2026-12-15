@@ -25,7 +25,7 @@ Authentication → URL Configuration:
 Saytda **“İlk dəfə: hesab yarat”** → email + şifrə (8+ simvol) → emailə gələn təsdiq linkinə basın → daxil olun. Başqa email ilə qeydiyyat mümkün deyil (owner-only).
 
 ## 5. Claude agentini qoşmaq (Claude Pro, pulsuz əlavə)
-1. <https://claude.ai/code> → **Scheduled tasks** → “Valeh AI Academy agent” tapşırığını açın (Claude yaradıb; yoxdursa `docs/AI_BRIDGE.md`-dəki mətnlə yaradın, mühit: **valeh-ai-academy**).
+1. <https://claude.ai/code> → **Scheduled tasks** → “Valeh AI Academy agent” tapşırığını açın (Claude 2026-12-15 yaradıb; mətni `docs/AI_BRIDGE.md`-dədir).
 2. **API trigger → Generate token**. Token bir dəfə göstərilir — kopyalayın.
 3. Saytda **Ayarlar → AI inteqrasiyaları**: Fire URL-i (`https://api.anthropic.com/v1/claude_code/routines/trig_…/fire`) yapışdırıb **Saxla**, sonra **Claude scheduled task API token → Daxil et**.
 4. **AI agentləri → Claude → Real test** basın. Cavab gələndə status **VERIFIED** olur.

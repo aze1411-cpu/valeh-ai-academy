@@ -16,11 +16,22 @@ Mock testlər real testlərdən ayrıdır. Real test keçməyibsə PASS yazılm�
 | Test | Vəziyyət | Səbəb |
 |---|---|---|
 | A — GPT real round trip | NOT RUN | ChatGPT event task + webhook sahib tərəfindən qurulmalıdır; GPT-nin PR-a yazması təsdiqlənməyib |
-| B — Claude real round trip | NOT RUN | edge functions deploy olunub (2026-12-15); qalan SQL + scheduled task API token (yalnız veb UI) lazımdır |
+| B — Claude real round trip | NOT RUN | Scheduled task yaradılıb (`trig_019QZbGHyxs5d5BwcqUAPsTm`); API token yalnız claude.ai veb UI-da yaradılır — sahib edəcək |
 | C — BOTH | NOT RUN | A və B-dən asılıdır |
 | D — Memory (yeni sessiyada fakt yadda qalır) | PASS (lokal SQL) / real Supabase-də NOT RUN | |
 | E — Compact (VERIFIED, idempotent, PARTIAL) | PASS (lokal SQL) / real-da NOT RUN | |
-| F — CS50P təhsil axını | QISMƏN: UI + kataloq hazır; kataloq seed real DB-də gözləyir | |
-| G — Təhlükəsizlik | PASS (lokal SQL + e2e + secret scan); real Supabase advisor yoxlaması gözləyir | |
+| F — CS50P təhsil axını | QISMƏN: UI hazır; real DB-də 17 kurs, CS50P 10 modul, 11 dərs (yoxlandı); sahib girişindən sonra UI axını yoxlanacaq | |
+| G — Təhlükəsizlik | PASS — lokal SQL + e2e + secret scan; **real** (2026-12-15): advisor 0028 təmiz, aşağıdakı canlı testlər | |
 | H — Xərc/limit | PASS: heç bir ödənişli xidmət aktiv deyil; limit dolanda QUEUED/BLOCKED (SQL test) | |
 | Canlı sayt (GitHub Pages) | BLOCKED | Pages sahib tərəfindən aktivləşdirilməlidir (deploy run 49529327447: configure-pages) |
+
+## Canlı təhlükəsizlik testləri (real Supabase, 2026-12-15)
+| Yoxlama | Gözlənilən | Nəticə |
+|---|---|---|
+| `agent-api` saxta capability token ilə claim | rədd | PASS — 403 `invalid_or_expired_token` |
+| `bridge` JWT olmadan / saxta JWT ilə | rədd | PASS — 401 / 401 |
+| `github-webhook` imzasız sorğu | rədd | PASS — 401 `invalid_signature` |
+| anon `rpc/compact_day` | rədd | PASS — 42501 permission denied |
+| anon `courses` və `messages` oxuma | rədd | PASS — 42501 permission denied |
+| Allowlist-də olmayan email ilə qeydiyyat | rədd | PASS — “Database error saving new user” (owner-only trigger) |
+| CORS `bridge` (origin aze1411-cpu.github.io) | yalnız sayt | PASS — `access-control-allow-origin: https://aze1411-cpu.github.io` |
