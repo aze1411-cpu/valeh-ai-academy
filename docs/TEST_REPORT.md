@@ -23,7 +23,7 @@ Mock testlər real testlərdən ayrıdır. Real test keçməyibsə PASS yazılm�
 | F — CS50P təhsil axını | QISMƏN: UI hazır; real DB-də 17 kurs, CS50P 10 modul, 11 dərs (yoxlandı); sahib girişindən sonra UI axını yoxlanacaq | |
 | G — Təhlükəsizlik | PASS — lokal SQL + e2e + secret scan; **real** (2026-12-15): advisor 0028 təmiz, aşağıdakı canlı testlər | |
 | H — Xərc/limit | PASS: heç bir ödənişli xidmət aktiv deyil; limit dolanda QUEUED/BLOCKED (SQL test) | |
-| Canlı sayt (GitHub Pages) | BLOCKED | Pages sahib tərəfindən aktivləşdirilməlidir (deploy run 49529327447: configure-pages) |
+| Canlı sayt (GitHub Pages) | PASS (2026-12-15) — <https://aze1411-cpu.github.io/valeh-ai-academy/> build olunmuş bundle verir; Chromium desktop + Pixel 7: giriş səhifəsi açılır, JS xətası 0, CSP pozuntusu 0, səhv şifrə → “Email və ya şifrə səhvdir.” (Supabase Auth-a real sorğu, gözlənilən 400) | deploy run 49534580056 |
 
 ## Canlı təhlükəsizlik testləri (real Supabase, 2026-12-15)
 | Yoxlama | Gözlənilən | Nəticə |

@@ -14,7 +14,7 @@ Son yeniləmə: 2026-12-15. Bu fayl növbəti Claude/GPT sessiyasının işi tə
 | Frontend (17 bölmə) | Build PASS | `npm run build` |
 | Unit / E2E (mock) | 28 PASS / 16 PASS (2 skip: desktop-only/mobile-only) | `npm test`, `npx playwright test` |
 | Secret scan | 0 tapıntı | `npm run scan:secrets` |
-| GitHub Pages | Workflow hazırdır; Pages-in aktivləşdirilməsi sahibdən | `.github/workflows/pages.yml` |
+| GitHub Pages | VERIFIED — Source: GitHub Actions (sahib seçdi), canlı sayt açılır (desktop + mobil) | deploy run 49534580056 |
 | Edge functions deploy | VERIFIED — agent-api, github-webhook, bridge ACTIVE v1 (verify_jwt=false, bridge JWT-ni kodda yoxlayır) | MCP `list_edge_functions` 2026-12-15 |
 | Claude real round-trip (Test B) | NOT RUN | scheduled task API token lazımdır |
 | GPT real round-trip (Test A) | NOT RUN | ChatGPT event task + webhook lazımdır |
