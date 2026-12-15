@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "DejaVu Sans", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --color-accent-50: #eef4ff;
+  --color-accent-100: #dbe6fe;
+  --color-accent-400: #6b8afd;
+  --color-accent-500: #4f6ef7;
+  --color-accent-600: #3b55e6;
+  --color-accent-700: #2f43c4;
+}
+
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-[#0b0d12] dark:text-zinc-100;
+  font-feature-settings: "cv11", "ss01";
+}
+
+:focus-visible { outline: 2px solid var(--color-accent-500); outline-offset: 2px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.animate-in { animation: fade-in 180ms ease-out both; }
+
+.prose-chat { line-height: 1.65; overflow-wrap: anywhere; }
+.prose-chat p { margin: 0.4rem 0; }
+.prose-chat ul { list-style: disc; padding-left: 1.25rem; margin: 0.4rem 0; }
+.prose-chat ol { list-style: decimal; padding-left: 1.25rem; margin: 0.4rem 0; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-weight: 600; margin: 0.8rem 0 0.3rem; }
+.prose-chat h1 { font-size: 1.2rem; } .prose-chat h2 { font-size: 1.1rem; } .prose-chat h3 { font-size: 1rem; }
+.prose-chat a { color: var(--color-accent-500); text-decoration: underline; text-underline-offset: 2px; }
+.prose-chat code { font-family: var(--font-mono); font-size: 0.85em; }
+.prose-chat :not(pre) > code { @apply rounded bg-zinc-200/70 px-1 py-0.5 dark:bg-zinc-800; }
+.prose-chat table { border-collapse: collapse; margin: 0.5rem 0; display: block; overflow-x: auto; }
+.prose-chat th, .prose-chat td { @apply border border-zinc-300 px-2 py-1 text-sm dark:border-zinc-700; }
+.prose-chat blockquote { @apply border-l-2 border-zinc-300 pl-3 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400; }

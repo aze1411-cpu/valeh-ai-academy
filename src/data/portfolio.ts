@@ -1,0 +1,8 @@
+export interface PortfolioSeed { slug: string; title: string; month: number; goal: string; skills: string[]; milestones: string[] }
+export const PORTFOLIO: PortfolioSeed[] = [
+  { slug: "p1-cli-assistant", title: "P1 — Şəxsi CLI köməkçi", month: 1, goal: "Python əsasları ilə tapşırıq/qeyd idarə edən terminal proqramı.", skills: ["Python", "functions", "loops", "exceptions"], milestones: ["Menyu və input", "Fayla saxlama", "Xəta idarəsi", "README + GitHub"] },
+  { slug: "p2-api-data-tool", title: "P2 — API məlumat aləti", month: 2, goal: "Açıq API-dən məlumat çəkib JSON/CSV-yə yazan, testləri olan skript.", skills: ["requests", "JSON", "pytest", "Git"], milestones: ["API seçimi (pulsuz, açarsız)", "Sorğu + parse", "pytest testləri", "GitHub repo + README"] },
+  { slug: "p3-mini-rag", title: "P3 — Mini RAG sual-cavab", month: 3, goal: "Öz konspektlərim üzərində axtarış edib cavab mənbəsini göstərən sadə sistem.", skills: ["SQL", "Supabase", "FTS", "RAG"], milestones: ["Sənədləri bölmək (chunking)", "FTS/axtarış", "Mənbə sitatı", "Qiymətləndirmə sualları"] },
+  { slug: "p4-automation-agent", title: "P4 — Avtomatlaşdırma agenti", month: 4, goal: "Tool calling ilə gündəlik işi avtomatlaşdıran agent (pulsuz alətlər).", skills: ["tool calling", "agents", "eval", "n8n"], milestones: ["Tool siyahısı", "Agent loop", "Eval ssenariləri", "Demo video"] },
+  { slug: "p5-portfolio-ai", title: "P5 — Portfolio AI layihəsi", month: 6, goal: "ML/LLM biliklərini birləşdirən yekun layihə: data → model/LLM → eval → demo.", skills: ["Pandas", "ML", "embeddings", "LLM eval"], milestones: ["Problem və dataset", "Baseline", "LLM/embedding hissəsi", "Eval hesabatı", "Portfolio səhifəsi"] },
+];

@@ -1,0 +1,165 @@
+import { Download, KeyRound, ShieldAlert, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Badge, Button, Card, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, toast } from "../components/ui";
+import { buildBackup, download, verifyBackupFile, type BackupFile } from "../lib/backup";
+import { callBridge, humanError, supabase } from "../lib/supabase";
+import { bakuDate, fmtDateTime } from "../lib/time";
+import { useAuth } from "../state/auth";
+import { useTheme } from "../state/theme";
+import { useAsync } from "../state/useAsync";
+
+const SECRETS = [
+  { name: "CLAUDE_ROUTINE_TOKEN", label: "Claude scheduled task API token", hint: "claude.ai/code → Scheduled tasks → tapşırıq → API trigger → Generate token. Bir dəfə göstərilir." },
+  { name: "GITHUB_TOKEN", label: "GitHub fine-grained token (yalnız private repo)", hint: "Yalnız valeh-ai-academy-private: Contents RW, Pull requests RW, Issues R. Başqa repo yox." },
+  { name: "GITHUB_WEBHOOK_SECRET", label: "GitHub webhook secret", hint: "Private repo → Settings → Webhooks-da eyni dəyər. Ən azı 16 simvol." },
+] as const;
+
+export default function SettingsPage() {
+  const { profile, refreshProfile, userId } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const [p, setP] = useState(profile);
+  useEffect(() => setP(profile), [profile]);
+  const [secretEdit, setSecretEdit] = useState<{ name: string; value: string } | null>(null);
+  const [fireUrl, setFireUrl] = useState(""); const [repo, setRepo] = useState("aze1411-cpu/valeh-ai-academy-private");
+  const [bridge, setBridge] = useState<{ agent_api_url?: string; webhook_url?: string } | "down" | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false); const [restoreRes, setRestoreRes] = useState<unknown>(null); const [delOpen, setDelOpen] = useState(false); const [delText, setDelText] = useState("");
+  const { data: integ, reload } = useAsync(async () => {
+    const [s, i] = await Promise.all([supabase.rpc("integration_secret_status"), supabase.from("integration_settings").select("*")]);
+    return { secrets: (s.data ?? []) as Array<{ name: string; updated_at: string }>, settings: (i.data ?? []) as Array<{ provider: string; status: string; config: Record<string, string>; last_error: string | null; last_verified_at: string | null }> };
+  }, []);
+  useEffect(() => {
+    const c = integ?.settings.find((x) => x.provider === "claude")?.config.fire_url; if (c) setFireUrl(c);
+    const g = integ?.settings.find((x) => x.provider === "gpt")?.config.repo; if (g) setRepo(g);
+  }, [integ]);
+  useEffect(() => { callBridge<{ agent_api_url: string; webhook_url: string }>({ action: "status" }).then(setBridge).catch(() => setBridge("down")); }, []);
+
+  if (!p) return <div className="p-6"><Loading /></div>;
+  const saveProfile = async () => {
+    const { error } = await supabase.from("profiles").update({ display_name: p.display_name, daily_minutes: p.daily_minutes, token_saver: p.token_saver, context_budget_chars: p.context_budget_chars, level: p.level, demo_mode: p.demo_mode, theme }).eq("id", p.id);
+    if (error) return toast(humanError(error), "err");
+    await refreshProfile(); toast("Saxlanıldı");
+  };
+  const saveSecret = async () => {
+    if (!secretEdit) return;
+    const { error } = await supabase.rpc("set_integration_secret", { p_name: secretEdit.name, p_value: secretEdit.value });
+    setSecretEdit(null);
+    if (error) return toast(humanError(error), "err");
+    toast("Gizli açar serverdə saxlanıldı (yalnız yazmaq olar, oxumaq olmaz)"); void reload();
+  };
+  const saveConfig = async (provider: "claude" | "gpt", config: Record<string, string>) => {
+    const { error } = await supabase.rpc("set_integration_config", { p_provider: provider, p_config: config });
+    if (error) return toast(humanError(error), "err");
+    toast("Konfiqurasiya saxlanıldı (CONFIGURED). VERIFIED yalnız real test uğurlu olanda olur."); void reload();
+  };
+  const doBackup = async () => {
+    if (!userId) return;
+    setBackupBusy(true);
+    try {
+      const b = await buildBackup(userId);
+      download(`valeh-ai-academy-backup-${bakuDate()}.json`, b.json);
+      download(`valeh-ai-academy-export-${bakuDate()}.md`, b.markdown, "text/markdown");
+      toast(b.manifestOk ? `Backup hazırdır. Bütün cədvəllər server sayları ilə uyğundur. SHA-256 ${b.sha256.slice(0, 12)}…` : "Backup yükləndi, lakin bəzi sayılar uyğun deyil — yenidən cəhd edin.", b.manifestOk ? "ok" : "err");
+    } catch (e) { toast(humanError(e), "err"); }
+    finally { setBackupBusy(false); }
+  };
+  const doRestore = async (file: File) => {
+    try {
+      if (file.size > 50 * 1024 * 1024) throw new Error("Fayl çox böyükdür (50 MB limit).");
+      const parsed = JSON.parse(await file.text()) as BackupFile;
+      const v = await verifyBackupFile(parsed);
+      if (!v.ok) throw new Error(v.reason);
+      const { data, error } = await supabase.rpc("restore_backup", { p_backup: parsed });
+      if (error) throw error;
+      setRestoreRes(data);
+    } catch (e) { toast(humanError(e), "err"); }
+  };
+  const deleteAll = async () => {
+    if (!userId) return;
+    const { data: files } = await supabase.storage.from("attachments").list(userId, { limit: 1000 });
+    if (files?.length) await supabase.storage.from("attachments").remove(files.map((f) => `${userId}/${f.name}`));
+    const { error } = await supabase.rpc("delete_my_data", { p_confirm: delText });
+    if (error) return toast(humanError(error), "err");
+    setDelOpen(false); toast("Bütün şəxsi məlumatlar silindi"); window.location.reload();
+  };
+  const secretSet = (n: string) => integ?.secrets.find((s) => s.name === n);
+  const status = (pr: string) => integ?.settings.find((s) => s.provider === pr);
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
+      <PageHeader title="Ayarlar" en="Settings" />
+      <Card>
+        <h2 className="mb-3 font-semibold">Profil və öyrənmə</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Ad"><Input value={p.display_name} maxLength={80} onChange={(e) => setP({ ...p, display_name: e.target.value })} /></Field>
+          <Field label="Gündəlik müddət (dəqiqə)"><Select value={p.daily_minutes} onChange={(e) => setP({ ...p, daily_minutes: Number(e.target.value) })}>{[60, 90, 120, 180, 240, 300].map((m) => <option key={m} value={m}>{m / 60} saat</option>)}</Select></Field>
+          <Field label="Səviyyə"><Select value={p.level} onChange={(e) => setP({ ...p, level: e.target.value })}><option value="beginner">beginner</option><option value="elementary">elementary</option><option value="intermediate">intermediate</option><option value="advanced">advanced</option></Select></Field>
+          <Field label="Tema (theme)"><Select value={theme} onChange={(e) => setTheme(e.target.value as "system" | "light" | "dark")}><option value="system">Sistem</option><option value="light">Açıq</option><option value="dark">Tünd</option></Select></Field>
+          <Field label="Kontekst büdcəsi (simvol)" hint="Agentə göndərilən maksimum kontekst. Az = daha az token."><Input type="number" min={2000} max={60000} step={1000} value={p.context_budget_chars} onChange={(e) => setP({ ...p, context_budget_chars: Math.max(2000, Math.min(60000, Number(e.target.value))) })} /></Field>
+          <div className="space-y-2 pt-5">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.token_saver} onChange={(e) => setP({ ...p, token_saver: e.target.checked })} />Token qənaəti rejimi (manual token optimization: 4000 simvol)</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.demo_mode} onChange={(e) => setP({ ...p, demo_mode: e.target.checked })} />Demo statistikanı göstər (real məlumatdan ayrı)</label>
+          </div>
+        </div>
+        <Button className="mt-4" variant="primary" onClick={() => void saveProfile()}>Saxla</Button>
+      </Card>
+
+      <Card id="integrations">
+        <h2 className="mb-1 font-semibold">AI inteqrasiyaları</h2>
+        <p className="mb-4 text-sm text-zinc-500">Gizli açarlar yalnız serverdə saxlanılır: brauzer onları geri oxuya bilməz. Ödənişli API istifadə olunmur.</p>
+        {bridge === "down" && <div className="mb-4"><NotConfigured title="Bridge edge function deploy olunmayıb">Ayarları saxlaya bilərsiniz, amma real göndərmə bridge deploy olunandan sonra işləyəcək.</NotConfigured></div>}
+        {bridge && bridge !== "down" && <div className="mb-4 rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-950"><div>Agent API URL: <code>{bridge.agent_api_url}</code></div><div>GitHub webhook URL: <code>{bridge.webhook_url}</code></div></div>}
+        <section className="mb-5">
+          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">Claude (scheduled task API trigger)</h3><Badge>{status("claude")?.status ?? "NOT_CONFIGURED"}</Badge></div>
+          <div className="flex flex-wrap gap-2"><Input className="flex-1" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" value={fireUrl} onChange={(e) => setFireUrl(e.target.value.trim())} aria-label="Claude Fire URL" /><Button onClick={() => void saveConfig("claude", { fire_url: fireUrl })}>Saxla</Button></div>
+          {status("claude")?.last_error && <div className="mt-1 text-xs text-red-600">{status("claude")?.last_error}</div>}
+        </section>
+        <section className="mb-5">
+          <div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">GPT Work (private repo PR hadisəsi)</h3><Badge>{status("gpt")?.status ?? "NOT_CONFIGURED"}</Badge></div>
+          <div className="flex flex-wrap gap-2"><Input className="flex-1" value={repo} onChange={(e) => setRepo(e.target.value.trim())} aria-label="Private repo" /><Button onClick={() => void saveConfig("gpt", { repo })}>Saxla</Button></div>
+          <p className="mt-1 text-xs text-zinc-500">GPT cavabının GitHub-a geri yazılması hələ real testlə təsdiqlənməyib — ilk uğurlu nəticəyə qədər VERIFIED olmayacaq.</p>
+        </section>
+        <section>
+          <h3 className="mb-2 text-sm font-semibold">Gizli açarlar (write-only)</h3>
+          <ul className="space-y-2">{SECRETS.map((s) => (
+            <li key={s.name} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 p-2.5 dark:border-zinc-800">
+              <KeyRound className="h-4 w-4 text-zinc-500 dark:text-zinc-400" /><div className="min-w-0 flex-1"><div className="text-sm">{s.label}</div><div className="text-[11px] text-zinc-500">{s.hint}</div></div>
+              {secretSet(s.name) ? <Badge tone="CONFIGURED">saxlanılıb · {fmtDateTime(secretSet(s.name)!.updated_at)}</Badge> : <Badge tone="NOT_CONFIGURED">yoxdur</Badge>}
+              <Button size="sm" onClick={() => setSecretEdit({ name: s.name, value: "" })}>{secretSet(s.name) ? "Dəyiş" : "Daxil et"}</Button>
+            </li>))}</ul>
+        </section>
+        <section className="mt-5 grid gap-3 sm:grid-cols-2">
+          <NotConfigured title="Google Drive — NOT CONFIGURED">Sayt üçün Google OAuth client qurulmayıb. Əvəzində BACKUP (JSON + Markdown) faylını Drive-a özünüz yükləyə bilərsiniz.</NotConfigured>
+          <div className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800"><div className="font-semibold">GitHub Pages</div><div className="mt-1 text-zinc-500">Sayt GitHub Actions ilə yerləşdirilir. Yalnız təhlükəsiz frontend kodu public repodadır.</div></div>
+        </section>
+      </Card>
+
+      <Card>
+        <h2 className="mb-1 font-semibold">Backup və bərpa</h2>
+        <p className="mb-3 text-sm text-zinc-500">BACKUP: bütün şəxsi məlumat JSON + Markdown. Server manifesti ilə sayılar yoxlanılır, faylın SHA-256 cəmi yazılır. Bərpa zamanı mesaj hash-ləri yoxlanılır; dəyişdirilmiş fayl rədd edilir; mövcud qeydlər təkrarlanmır.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => void doBackup()} loading={backupBusy}><Download className="h-4 w-4" />BACKUP</Button>
+          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white px-3.5 text-sm font-medium ring-1 ring-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:ring-zinc-800"><Upload className="h-4 w-4" />Bərpa et (restore)<input type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void doRestore(f); e.target.value = ""; }} /></label>
+        </div>
+      </Card>
+
+      <Card className="border-red-200 dark:border-red-900/50">
+        <h2 className="mb-1 flex items-center gap-2 font-semibold text-red-700 dark:text-red-400"><ShieldAlert className="h-4 w-4" />Məlumatlarımı sil</h2>
+        <p className="mb-3 text-sm text-zinc-500">Bütün şəxsi məlumatlar (söhbətlər, qeydlər, sözlük, yaddaş, fayllar) silinir. Bu geri qaytarılmır — əvvəl BACKUP edin.</p>
+        <Button variant="danger" onClick={() => setDelOpen(true)}>Hamısını sil…</Button>
+      </Card>
+
+      <Modal open={!!secretEdit} onClose={() => setSecretEdit(null)} title="Gizli açar">
+        <Field label={secretEdit?.name ?? ""} hint="Dəyər serverə göndərilir və bir daha göstərilmir. Brauzerdə saxlanılmır.">
+          <Input type="password" autoComplete="off" spellCheck={false} value={secretEdit?.value ?? ""} onChange={(e) => setSecretEdit(secretEdit && { ...secretEdit, value: e.target.value })} />
+        </Field>
+        <Button className="mt-3" variant="primary" disabled={(secretEdit?.value.length ?? 0) < 16} onClick={() => void saveSecret()}>Saxla</Button>
+      </Modal>
+      <Modal open={!!restoreRes} onClose={() => setRestoreRes(null)} title="Bərpa nəticəsi" wide><pre className="max-h-[60vh] overflow-auto rounded bg-zinc-100 p-3 text-xs dark:bg-zinc-950">{JSON.stringify(restoreRes, null, 2)}</pre></Modal>
+      <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Bütün məlumatları sil">
+        <p className="mb-3 text-sm">Təsdiq üçün <b>HAMISINI SIL</b> yazın.</p>
+        <Input value={delText} onChange={(e) => setDelText(e.target.value)} aria-label="Təsdiq mətni" />
+        <Button className="mt-3" variant="danger" disabled={delText !== "HAMISINI SIL"} onClick={() => void deleteAll()}>Sil</Button>
+      </Modal>
+    </div>
+  );
+}

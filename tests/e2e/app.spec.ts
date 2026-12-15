@@ -1,0 +1,99 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { mockSupabase } from "./mock";
+
+const ROUTES = ["", "chat", "courses", "roadmap", "daily", "notes", "exercises", "vocabulary", "flashcards", "exams", "projects", "certificates", "agents", "memory", "stats", "archive", "settings"];
+
+test("login screen when signed out, with owner-only notice and no a11y violations", async ({ page }) => {
+  await mockSupabase(page, { signedIn: false });
+  await page.goto("./");
+  await expect(page.getByRole("heading", { name: "Valeh AI Academy" })).toBeVisible();
+  await expect(page.getByText(/owner-only/i)).toBeVisible();
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(",")}`)).toEqual([]);
+});
+
+test("every one of the 17 sections renders without crashing", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await mockSupabase(page);
+  for (const r of ROUTES) {
+    await page.goto(`./#/${r}`);
+    await expect(page.locator("main h1").first(), `route /${r}`).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("sidebar has all 17 items (desktop)", async ({ page, isMobile }) => {
+  test.skip(!!isMobile, "desktop layout");
+  await mockSupabase(page);
+  await page.goto("./");
+  await expect(page.getByRole("navigation", { name: "Əsas menyu" }).getByRole("link")).toHaveCount(17);
+});
+
+test("mobile: drawer menu opens and pages do not overflow horizontally", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile layout");
+  await mockSupabase(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Menyunu aç" }).click();
+  await expect(page.getByRole("navigation", { name: "Əsas menyu" }).getByRole("link")).toHaveCount(17);
+  for (const r of ["", "chat", "vocabulary", "settings", "agents"]) {
+    await page.goto(`./#/${r}`);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `horizontal overflow on /${r}`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("chat: message is queued honestly when the bridge is not deployed", async ({ page }) => {
+  const st = await mockSupabase(page, { bridge: "down" });
+  await page.goto("./#/chat");
+  await page.getByLabel("Mesaj").fill("Python-da funksiya nədir? izah et");
+  await expect(page.getByText(/→ Claude ·/).first()).toBeVisible();
+  await page.getByRole("button", { name: /Göndər/ }).click();
+  await expect(page.getByText(/QUEUED/).first()).toBeVisible();
+  const call = st.rpcCalls.find((c) => c.name === "enqueue_message");
+  expect(call).toBeTruthy();
+  expect((call!.body as { p_agents: string[] }).p_agents).toEqual(["claude"]);
+});
+
+test("chat: CS50 problem-set solution request is redirected to cs50.ai and NOT sent", async ({ page }) => {
+  const st = await mockSupabase(page);
+  await page.goto("./#/chat");
+  await page.getByLabel("Mesaj").fill("CS50 Indoor Voice problem set-in həllini yaz");
+  await page.getByRole("button", { name: /Göndər/ }).click();
+  await expect(page.getByRole("link", { name: "cs50.ai" })).toBeVisible();
+  expect(st.rpcCalls.some((c) => c.name === "enqueue_message")).toBe(false);
+});
+
+test("agents page never shows a fake 'working' status without integration", async ({ page }) => {
+  await mockSupabase(page);
+  await page.goto("./#/agents");
+  await expect(page.locator("main").getByText("NOT CONFIGURED").first()).toBeVisible();
+  await expect(page.getByText(/işləyir ·/)).toHaveCount(0);
+  await expect(page.getByText(/Bridge \(edge function\) əlçatan deyil/)).toBeVisible();
+});
+
+test("key pages have no serious/critical accessibility violations", async ({ page }) => {
+  await mockSupabase(page);
+  for (const r of ["", "chat", "vocabulary", "settings"]) {
+    await page.goto(`./#/${r}`);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    const bad = res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
+    expect(bad.map((v) => `${r}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  }
+});
+
+test("CSP is set and the bundle has no secrets", async ({ page, request }) => {
+  await mockSupabase(page);
+  await page.goto("./");
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("object-src 'none'");
+  const html = await (await request.get("./")).text();
+  const js = html.match(/assets\/index-[^"]+\.js/)![0];
+  const bundle = await (await request.get(`./${js}`)).text();
+  expect(bundle.match(/service_role|sb_secret_[A-Za-z0-9_-]{10,}|sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{30}|eyJ[A-Za-z0-9_-]{10,}\.eyJ/)?.[0] ?? null).toBeNull();
+  expect(bundle).toContain("sb_publishable_");
+});

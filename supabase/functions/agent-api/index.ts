@@ -1,0 +1,42 @@
+// agent-api — called by the Claude cloud session (no JWT). Authorised only by the per-task capability token.
+import { json, readJson, serviceClient, TOKEN_RE, UUID_RE } from "../_shared/http.ts";
+
+const svc = serviceClient();
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json(req, { error: "method_not_allowed" }, 405);
+  let b: Record<string, unknown>;
+  try { b = await readJson(req, 256 * 1024); } catch (e) { return json(req, { error: String((e as Error).message) }, 400); }
+  const taskId = String(b.task_id ?? "");
+  const token = String(b.token ?? "");
+  if (!UUID_RE.test(taskId) || !TOKEN_RE.test(token)) return json(req, { error: "invalid_task_or_token" }, 400);
+
+  if (b.action === "claim") {
+    const { data, error } = await svc.rpc("agent_claim", { p_task_id: taskId, p_token: token });
+    if (error) return json(req, { error: "claim_failed" }, 500);
+    return json(req, data, data?.ok ? 200 : 403);
+  }
+  if (b.action === "heartbeat") {
+    const { data } = await svc.rpc("agent_heartbeat", { p_task_id: taskId, p_token: token });
+    return json(req, data, data?.ok ? 200 : 403);
+  }
+  if (b.action === "submit") {
+    const status = String(b.status ?? "COMPLETED");
+    const content = typeof b.content === "string" ? b.content : "";
+    if (!["COMPLETED", "FAILED", "BLOCKED"].includes(status) || !content.trim() || content.length > 100000) {
+      return json(req, { error: "invalid_result" }, 400);
+    }
+    const arr = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max) : []);
+    const { data, error } = await svc.rpc("agent_submit", {
+      p_task_id: taskId, p_token: token, p_status: status, p_content: content,
+      p_sources: arr(b.sources, 30), p_terms: arr(b.terms, 30), p_memory: arr(b.memory, 20),
+    });
+    if (error) return json(req, { error: "submit_failed" }, 500);
+    if (data?.ok && !data?.duplicate) {
+      const { data: t } = await svc.from("agent_tasks").select("owner_id,agent_id").eq("id", taskId).single();
+      if (t) await svc.rpc("mark_integration", { p_owner: t.owner_id, p_provider: t.agent_id, p_status: "VERIFIED", p_error: null });
+    }
+    return json(req, data, data?.ok ? 200 : 403);
+  }
+  return json(req, { error: "unknown_action" }, 400);
+});

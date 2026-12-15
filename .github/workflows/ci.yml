@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc -p tsconfig.json --noEmit
+      - name: Unit tests
+        run: npm test
+      - name: Database tests (migrations + RLS + engine, throwaway PostgreSQL)
+        run: bash scripts/db-test.sh
+      - name: Build
+        run: npm run build
+      - name: Secret scan (source + bundle)
+        run: npm run scan:secrets
+      - name: Browser E2E (mocked backend)
+        run: npx playwright install --with-deps chromium && npx playwright test --trace off

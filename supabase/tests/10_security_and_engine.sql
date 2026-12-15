@@ -94,7 +94,7 @@ do $$ begin
 end $$;
 
 -- secrets are write-only
-select pg_temp.ok((public.set_integration_secret('CLAUDE_ROUTINE_TOKEN', 'sk-ant-oat01-test-token-value-1234') ->> 'stored')::boolean, 'secret stored');
+select pg_temp.ok((public.set_integration_secret('CLAUDE_ROUTINE_TOKEN', 'fake-routine-token-for-tests-1234') ->> 'stored')::boolean, 'secret stored');
 select pg_temp.ok((select count(*) from public.integration_secret_status() where name = 'CLAUDE_ROUTINE_TOKEN') = 1, 'secret status visible without value');
 do $$ begin
   begin
