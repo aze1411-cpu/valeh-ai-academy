@@ -42,7 +42,8 @@ declare
  l uuid:=md5('vaa:lesson:cs50p:0')::uuid;
 begin
  perform pg_temp.ok((select count(*) from public.courses where owner_id is null)=17,'17 official catalog courses');
- perform pg_temp.ok((select count(*) from public.lessons where owner_id is null)=282,'282 lesson links');
+ perform pg_temp.ok((select count(*) from public.lessons where owner_id is null)=307,'307 lesson and supplementary links');
+ perform pg_temp.ok((select count(*) from public.course_modules where owner_id is null)=138,'138 catalog modules including supplemental reading');
  perform pg_temp.ok((select count(*) from public.lessons where course_id=md5('vaa:course:cs50p')::uuid)=11,'11 CS50P lessons');
  c:=public.new_session('playlist');
  r:=public.enqueue_learning(c,link,link,null);
