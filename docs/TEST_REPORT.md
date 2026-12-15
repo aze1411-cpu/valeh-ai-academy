@@ -16,7 +16,7 @@ Mock testlər real testlərdən ayrıdır. Real test keçməyibsə PASS yazılm�
 | Test | Vəziyyət | Səbəb |
 |---|---|---|
 | A — GPT real round trip | NOT RUN | ChatGPT event task + webhook sahib tərəfindən qurulmalıdır; GPT-nin PR-a yazması təsdiqlənməyib |
-| B — Claude real round trip | NOT RUN | edge functions deploy + scheduled task API token (yalnız veb UI) lazımdır |
+| B — Claude real round trip | NOT RUN | edge functions deploy olunub (2026-12-15); qalan SQL + scheduled task API token (yalnız veb UI) lazımdır |
 | C — BOTH | NOT RUN | A və B-dən asılıdır |
 | D — Memory (yeni sessiyada fakt yadda qalır) | PASS (lokal SQL) / real Supabase-də NOT RUN | |
 | E — Compact (VERIFIED, idempotent, PARTIAL) | PASS (lokal SQL) / real-da NOT RUN | |

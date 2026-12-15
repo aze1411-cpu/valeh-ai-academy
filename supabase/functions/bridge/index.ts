@@ -1,8 +1,7 @@
-// bridge — owner-only entry point (JWT required): dispatch queued tasks, integration status, source info.
+// bridge — owner-only entry point (user JWT verified in code): dispatch queued tasks, integration status, source info.
 // Secrets are read server-side only (env first, then the write-only private table). Nothing is retried automatically.
 import { corsHeaders, json, readJson, serviceClient, UUID_RE } from "../_shared/http.ts";
 import { buildClaudeFireText, buildGptTaskMarkdown, CLAUDE_BETA_HEADER, CLAUDE_FIRE_URL_RE, GPT_PR_PREFIX } from "../_shared/protocol.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const svc = serviceClient();
 const PROJECT_URL = Deno.env.get("SUPABASE_URL")!;
@@ -125,9 +124,10 @@ async function sourceInfo(url: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
   if (req.method !== "POST") return json(req, { error: "method_not_allowed" }, 405);
-  const auth = req.headers.get("Authorization") ?? "";
-  const userClient = createClient(PROJECT_URL, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
-  const { data: u, error: ue } = await userClient.auth.getUser();
+  // Own JWT check (works with both legacy and new Supabase signing keys): the Auth server validates the user token.
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return json(req, { error: "unauthorized" }, 401);
+  const { data: u, error: ue } = await svc.auth.getUser(jwt);
   if (ue || !u?.user) return json(req, { error: "unauthorized" }, 401);
   const owner = u.user.id;
   let body: Record<string, unknown>;
