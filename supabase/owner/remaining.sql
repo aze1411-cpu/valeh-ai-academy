@@ -125,6 +125,7 @@ grant execute on function public.backup_manifest() to authenticated;
 grant execute on function public.restore_backup(jsonb) to authenticated;
 grant execute on function public.delete_my_data(text) to authenticated;
 grant execute on function public.backup_tables() to authenticated;
+revoke all on function public.agent_tasks_guard() from public, anon, authenticated;
 
 -- ===========================================================================
 -- Private storage for attachments and certificate files

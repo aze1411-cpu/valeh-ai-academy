@@ -20,3 +20,7 @@
 | Gizli açarlar | write-only `private.integration_secrets`; brauzer oxuya bilmir | SQL test “secrets not readable” |
 
 RLS söndürülərsə sistem production-ready sayılmır. İcazələr genişləndirilmir, təhlükəsizlik dolanılmır.
+
+## Supabase Security Advisor (2026-12-15)
+- `0028 anon_security_definer_function_executable`: `agent_tasks_guard()` (trigger funksiyası) və `compact_day` anon üçün açıq görünürdü. Düzəliş `supabase/owner/remaining.sql`-dədir (revoke); sahib onu işə salandan sonra advisor yenidən yoxlanmalıdır.
+- `0029 authenticated_security_definer_function_executable` (14 RPC): **qəsdəndir**. Hər RPC əvvəlcə `require_owner()` çağırır (allowlist-də olmayan istifadəçi rədd edilir), `search_path` sabitdir, cədvəllərdə RLS ENABLE + FORCE açıqdır. SQL testləri: 86 PASS / 0 FAIL.

@@ -252,6 +252,8 @@ end;
 $$;
 create trigger agent_tasks_guard_ins after insert on public.agent_tasks for each row execute function public.agent_tasks_guard();
 create trigger agent_tasks_guard_upd before update on public.agent_tasks for each row execute function public.agent_tasks_guard();
+-- Trigger-only function: nobody may call it through the REST API (Supabase advisor 0028/0029).
+revoke all on function public.agent_tasks_guard() from public, anon, authenticated;
 
 create table if not exists public.agent_responses (
   id uuid primary key default gen_random_uuid(),
