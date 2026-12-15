@@ -30,4 +30,4 @@ jobs:
       - name: Secret scan (source + bundle)
         run: npm run scan:secrets
       - name: Browser E2E (mocked backend)
-        run: npx playwright install --with-deps chromium && npx playwright test --trace off
+        run: npx playwright install chromium && npx playwright test --trace off
