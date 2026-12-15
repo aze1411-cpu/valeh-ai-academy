@@ -14,7 +14,7 @@ Miqrasiyalar 1–16 canlı bazada tətbiq olunub (9–15 sahib tərəfindən SQL
    - Allowed websites: `rzuyhszgeipizwnbsfrf.supabase.co`
    - Header name: `X-Academy-Poll-Key`, Prefix: boş (Bearer sözünü silin)
    - Value: kopyaladığınız açar → **Add**
-4. Claude tətbiqi → Scheduled tasks → **Valeh AI Academy · Claude Pro → Run now**. Ayarlarda “Claude son yoxlama” vaxtı görünməlidir.
+4. Hər dərsin əvvəlində: Claude tətbiqi → Scheduled tasks → **Valeh AI Academy · Dərs rejimi → Run now**. Söhbət səhifəsində yaşıl “Claude dərs rejimindədir” görünür. Sual gəlməsə Claude ~18 dəqiqəyə özü dayanır.
 
 Açarı söhbətə, repoya, tapşırıq mətninə yazmayın. Anthropic Console API açarı yaratmayın. Bir dəfə, 0 AZN.
 

@@ -47,10 +47,10 @@ Webhook raw body üzrə HMAC-SHA256, issue_comment.created, private repo, PR nö
 Axın (Pro polling):
 
 1. Sayt sualı `agent_tasks` növbəsinə QUEUED kimi yazır. Bridge Claude tapşırığını göndərmir (`POLL_MODE`).
-2. Claude scheduled task **“Valeh AI Academy · Claude Pro”** (`trig_011CbBSy42mcHDZEysk9pu63`, Default bulud mühiti) işə düşəndə `agent-api`-yə `{"action":"poll","agent":"claude"}` göndərir.
+2. **Dərs rejimi (sahibin qərarı: “Yalnız mən dərs oxuyanda işləsin”).** Avtomatik vaxt cədvəli yoxdur. Sahib dərsə başlayanda Claude tətbiqində scheduled task **“Valeh AI Academy · Dərs rejimi”** (`trig_012x7Hhty8RqwTiTkzZWuGX1`, Default bulud mühiti) → **Run now** basır. Claude bir shell dövründə hər ~45 saniyədə `agent-api`-yə `{"action":"poll","agent":"claude"}` göndərir (gözləmə zamanı model işləmir), sual gələndə cavablayır və yenidən gözləyir. Ardıcıl iki boş dövr (~18 dəqiqə) və ya 90 dəqiqə sonra özü dayanır. Söhbət səhifəsi “Claude dərs rejimindədir / dayanıb” göstərir (`claude_poll_status.last_used_at` son 5 dəqiqədədirsə aktiv).
 3. Poll açarı tapşırığın mətnində yoxdur. Sahib onu Default mühitinə **network secret** kimi əlavə edir: host `rzuyhszgeipizwnbsfrf.supabase.co`, header `X-Academy-Poll-Key`, prefiks yoxdur. Anthropic proxy-si başlığı sorğuya özü əlavə edir, Claude açarı görmür.
 4. `agent_poll` açarın SHA-256 izini yoxlayır, ən köhnə QUEUED Claude işini kilidləyir və birdəfəlik capability verir. Sonra adi claim → submit.
-5. Bir işə düşmədə ən çoxu 3 iş. Boş növbədə dərhal dayanır.
+5. Əvvəlki “Valeh AI Academy · Claude Pro” (bir dəfəlik yoxlama) və “Valeh AI Academy agent” (API trigger) tapşırıqları söndürülüb.
 
 Açarı yalnız sahib yaradır: **Ayarlar → Claude · yalnız Claude Pro abunəliyi → Claude açarı yarat**. Açar brauzerdə yaranır, bazaya yalnız onun SHA-256 izi gedir (`set_claude_poll_key`). Açar bir dəfə göstərilir. Yeni açar köhnəsini dərhal etibarsız edir. Ayarlar “Claude son yoxlama” vaxtını göstərir (`claude_poll_status`).
 
