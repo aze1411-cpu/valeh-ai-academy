@@ -17,7 +17,7 @@ begin
   for stage in 1..6 loop
     update public.profiles set current_month=stage where id='00000000-0000-4000-8000-000000000081';
     s := date '2027-01-04' + ((stage-1)*7);
-    p := public.generate_daily_plan(s,180,'curriculum-test');
+    p := public.generate_daily_plan(s,180,'generator');
     select coalesce(sum((i->>'minutes')::int) filter(where i->>'category'='ai'),0),
            coalesce(sum((i->>'minutes')::int) filter(where i->>'category' in ('python','practice')),0),
            coalesce(sum((i->>'minutes')::int) filter(where i->>'category'='english'),0)
