@@ -21,6 +21,7 @@ begin
     or (select count(*) from public.courses where owner_id is null and roadmap_month is not null)<>13
     then raise exception 'FAIL: unexpected catalog size'; end if;
   if (select count(*) from public.portfolio_projects where owner_id=auth.uid() and status='planned')<>6
+    or (select count(*) from public.quizzes where owner_id=auth.uid() and topic like 'stage-%' and jsonb_array_length(questions)=3)<>6
     or (select count(*) from public.certificates where owner_id=auth.uid() and status='planned')<>15
     or not exists(select from public.profiles where id=auth.uid() and length(gpt_instructions) between 100 and 400 and length(claude_instructions) between 100 and 400)
     then raise exception 'FAIL: study setup'; end if;

@@ -42,6 +42,7 @@ export default function CourseDetail() {
           <a href={c.official_url} target="_blank" rel="noopener noreferrer"><Button><ExternalLink className="h-4 w-4" />Rəsmi səhifə</Button></a>
           <Button variant="primary" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Video dərs əlavə et</Button>
         </>} />
+      {c.slug==="cs336" && <a className="mb-3 inline-block text-sm underline" href="https://www.youtube.com/watch?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV&v=JuoVZkPBiKk" target="_blank" rel="noopener noreferrer">Stanford · Spring 2026 video dərsləri</a>}
       {c.academic_policy_url && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
           Akademik dürüstlük: rəsmi tapşırıqları AI həll etmir. <a className="underline" href={c.academic_policy_url} target="_blank" rel="noopener noreferrer">Rəsmi qayda</a> · Köməkçi: <a className="underline" href="https://cs50.ai/" target="_blank" rel="noopener noreferrer">cs50.ai</a>

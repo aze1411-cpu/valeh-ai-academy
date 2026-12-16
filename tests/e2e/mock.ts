@@ -34,6 +34,7 @@ export async function mockSupabase(page: Page, opts: { tables?:Record<string,unk
       const body = req.postDataJSON?.() ?? null;
       state.rpcCalls.push({ name, body });
       if (name === "enqueue_message" || name === "enqueue_learning") return json({ message_id: "m0000000-0000-4000-8000-000000000001", duplicate: false, task_ids: ["t0000000-0000-4000-8000-000000000001"] });
+      if (name === "archive_integrity_check") return json({ok:true,total_messages:2,mismatched:0,archive_hash:"test"});
       if (name === "system_check") return json({ dispatch_paused: false, tasks: {}, archive: { ok: true } });
       if (name === "integration_secret_status" || name === "search_memory") return json([]);
       if (name === "claude_poll_status" && opts.claudeLastPoll !== undefined) return json({ key_set: true, created_at: "2026-12-15T18:49:00Z", last_used_at: opts.claudeLastPoll });

@@ -41,3 +41,25 @@ test("incorrect answer creates review and shows explanation",async({page})=>{
   await page.getByRole("button",{name:"Nəticəni saxla"}).click();
   await expect.poll(()=>state.inserts.find(x=>x.table==="memory_entries")?.body).toMatchObject({kind:"weak_topic"});
 });
+
+test("archive integrity, project rubric and credential evidence guard",async({page})=>{
+  const state=await mockSupabase(page,{tables:{
+    portfolio_projects:[{id:"p1",slug:"p1-cli-assistant",title:"P1",month:1,skills:["Python"],milestones:[{title:"Input",done:false}],status:"planned"}],
+    certificates:[{id:"c1",name:"Study target",institution:"School",status:"planned",kind:"certificate"}]
+  }});
+  await page.goto("./#/archive");
+  await page.getByRole("button",{name:"Bütövlük yoxlaması"}).click();
+  await expect(page.getByText(/2 mesaj yoxlandı/)).toBeVisible();
+  await page.goto("./#/projects");
+  await page.getByText("Qəbul meyarları və müsahibə").click();
+  await expect(page.getByText(/Boş giriş/)).toBeVisible();
+  await expect(page.locator('option[value="done"]')).toBeDisabled();
+  await page.getByRole("button",{name:"Input",exact:true}).click();
+  await expect.poll(()=>state.inserts.some(i=>i.table==="portfolio_projects")).toBe(true);
+  await page.goto("./#/certificates");
+  await page.getByText("Study target").click();
+  await page.locator("select").filter({has:page.locator('option[value="earned"]')}).selectOption("earned");
+  await page.getByRole("button",{name:"Saxla",exact:true}).click();
+  await expect(page.getByText(/Rəsmi sübut əlavə et/)).toBeVisible();
+  expect(state.inserts.some(i=>i.table==="certificates")).toBe(false);
+});

@@ -37,7 +37,7 @@ begin
     select avg(case when (i ->> 'done')::boolean then 1 else 0 end) into v_prev_rate from jsonb_array_elements(v_prev.items) i;
   end if;
   if v_prev_rate is not null and v_prev_rate < 0.5 then
-    v_review_share := 0.10;
+    v_review_share := 0.10; -- included in AI allocation
   end if;
 
   v_stage := coalesce(v_prof.current_month,1);
@@ -74,6 +74,7 @@ begin
     join public.course_modules m on m.id=l.module_id and m.course_id=c.id and m.owner_id is null and m.position<900
    where c.owner_id is null and c.course_free='yes' and c.certificate_type='free_certificate'
      and not exists(select 1 from public.lesson_progress p where p.lesson_id=l.id and p.owner_id=v_owner and p.status='completed')
+     and not exists(select from public.certificates earned where earned.owner_id=v_owner and earned.course_id=c.id and earned.kind='certificate' and earned.status='earned')
      and c.slug=case when v_stage<=3 or not exists (
        select 1 from public.certificates ce join public.courses ca on ca.id=ce.course_id
        where ce.owner_id=v_owner and ce.status='earned' and ce.kind='certificate' and ca.slug='fcc-english-a2' and ca.owner_id is null
@@ -98,7 +99,7 @@ begin
     where owner_id = v_owner and active and kind = 'weak_topic' order by importance desc, updated_at desc limit 3) w;
 
   if extract(isodow from v_date) = 7 then
-    v_min := least(60,v_min);
+    v_min := least(60,v_min); -- the rest day counts only its optional review minutes
     v_items := jsonb_build_array(
       jsonb_build_object('id', 'review-cards', 'category', 'english', 'minutes', least(30, v_min), 'title', 'Flashcards təkrarı (' || v_due || ' kart)', 'done', false),
       jsonb_build_object('id', 'review-weak', 'category', 'review', 'minutes', least(30, greatest(v_min - 30, 0)), 'title', 'Zəif mövzuların təkrarı: ' || coalesce(v_weak, 'həftənin mövzuları'), 'done', false));
@@ -114,7 +115,7 @@ begin
         'title', coalesce(v_english.lesson_title,'Texniki ingilis dili · müstəqil danışıq')||' · '||v_due||' kart', 'course_slug', v_english.slug,'lesson_id',v_english.lesson_id,'url', v_english.lesson_url, 'done', false));
     if v_review_share > 0 then
       v_items := v_items || jsonb_build_array(jsonb_build_object('id', 'review', 'category', 'ai', 'minutes', round(v_min * v_review_share),
-        'title', 'AI mövzularının hədəfli təkrarı', 'done', false));
+        'title', 'AI mövzularının hədəfli təkrarı · '||coalesce(v_weak,'son praktik səhvləri yoxla'), 'done', false));
     end if;
   end if;
 
