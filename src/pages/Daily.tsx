@@ -10,7 +10,7 @@ import { useAsync } from "../state/useAsync";
 import { AddVideoLesson } from "./CourseDetail";
 
 const CAT: Record<string, { az: string; color: string }> = {
-  python: { az: "Python", color: "bg-sky-500" }, ai: { az: "AI", color: "bg-violet-500" }, practice: { az: "Praktika", color: "bg-emerald-500" },
+  python: { az: "Proqramlaşdırma", color: "bg-sky-500" }, ai: { az: "AI", color: "bg-violet-500" }, practice: { az: "Praktika", color: "bg-emerald-500" },
   english: { az: "İngilis dili", color: "bg-amber-500" }, review: { az: "Təkrar", color: "bg-zinc-400" }, other: { az: "Digər", color: "bg-zinc-400" },
 };
 
@@ -63,6 +63,7 @@ export default function Daily() {
           <Card className="lg:col-span-2">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <h2 className="font-semibold">{today}</h2>
+              {plan && !plan.is_rest_day && <span className="text-xs">AI 45% · Kod 35% · EN 20%</span>}
               {plan && <Badge tone="QUEUED">{plan.total_minutes} dəq</Badge>}
               {plan?.adjusted_from && <Badge tone="PARTIAL">uyğunlaşdırılıb</Badge>}
               <div className="ml-auto flex items-center gap-2">
@@ -117,7 +118,8 @@ function PlanRow({ item, onToggle }: { item: PlanItem; onToggle: () => void }) {
     if (!run) return;
     clearInterval(iv.current);
     const minutes = Math.min(720, Math.round((Date.now() - run.start) / 60000));
-    await supabase.from("learning_sessions").update({ ended_at: new Date().toISOString(), minutes }).eq("id", run.id);
+    const {error}=await supabase.from("learning_sessions").update({ ended_at: new Date().toISOString(), minutes }).eq("id", run.id);
+    if (error) return toast(humanError(error),"err");
     setRun(null); toast(`${minutes} dəq qeyd olundu`);
   };
   const c = CAT[item.category] ?? CAT.other;
@@ -128,7 +130,7 @@ function PlanRow({ item, onToggle }: { item: PlanItem; onToggle: () => void }) {
       </button>
       <span className={`h-2 w-2 shrink-0 rounded-full ${c.color}`} aria-hidden />
       <div className="min-w-0 flex-1">
-        <div className={`text-sm ${item.done ? "text-zinc-500 dark:text-zinc-400 line-through" : ""}`}>{item.title}{item.carried && <Badge tone="PARTIAL" className="ml-2">dünəndən</Badge>}</div>
+        <div className={`break-words text-sm ${item.done ? "text-zinc-500 dark:text-zinc-400 line-through" : ""}`}>{item.title}{item.carried && <Badge tone="PARTIAL" className="ml-2">dünəndən</Badge>}</div>
         <div className="text-[11px] text-zinc-500">{c.az} · {item.minutes} dəq</div>
       </div>
       {item.lesson_id && <Link to={`/lesson/${item.lesson_id}`} className="text-xs text-accent-600 hover:underline">Dərs</Link>}

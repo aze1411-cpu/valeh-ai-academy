@@ -29,9 +29,13 @@ export default function Certificates() {
     return data as Cert[];
   }, []);
   const seed = async () => {
-    const { data: courses } = await supabase.from("courses").select("id,slug").is("owner_id", null);
+    const { data: courses, error: courseError } = await supabase.from("courses").select("id,slug").is("owner_id", null);
+    if(courseError || !courses) return toast("Kurslar yüklənmədi.","err");
     const have = new Set((data ?? []).map((c) => c.name));
-    const rows = CERT_CATALOG.filter((c) => !have.has(c.name)).map((c) => ({ name: c.name, institution: c.institution, kind: c.kind, requirements: c.requirements, course_id: courses?.find((x) => x.slug === c.course_slug)?.id ?? null }));
+    const rows = CERT_CATALOG.filter((c) => {
+      const id=courses.find(x=>x.slug===c.course_slug)?.id;
+      return id && !have.has(c.name) && (c.course_slug==="kaggle-learn" || !data?.some(x=>x.course_id===id && x.kind==="certificate"));
+    }).map((c) => ({ name: c.name, institution: c.institution, kind: c.kind, requirements: c.requirements, course_id: courses?.find((x) => x.slug === c.course_slug)?.id ?? null }));
     if (!rows.length) return toast("Artıq əlavə olunub", "info");
     const { error } = await supabase.from("certificates").insert(rows);
     toast(error ? humanError(error) : `${rows.length} hədəf əlavə olundu (planlaşdırılıb)`, error ? "err" : "ok"); void reload();
@@ -39,6 +43,7 @@ export default function Certificates() {
   const save = async () => {
     if (!edit) return;
     const { id, ...row } = edit;
+    if(row.status==="earned" && (row.kind==="course_access_only" || (!pdf && !row.file_path && !row.verification_url?.trim() && !row.credential_id?.trim()))) return toast("Rəsmi sübut əlavə et (PDF, link və ya ID). Kursa giriş nailiyyət sayılmır.","err");
     if (row.status === "earned" && !row.completed_on) return toast("“Qazanılıb” üçün bitirmə tarixi lazımdır.", "err");
     if(saving || !userId) return;
     if(row.verification_url && !/^https:\/\//.test(row.verification_url)) return toast("HTTPS linki tələb olunur","err");
@@ -62,11 +67,15 @@ export default function Certificates() {
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
       <PageHeader title="Sertifikatlar" en="Certificates" desc="Yalnız real qazanılmış sertifikat “qazanılıb” olur və bitirmə tarixi tələb edir. Sertifikat, nişan, ödənişli verified və “yalnız pulsuz kurs” ayrıca göstərilir — saxta sertifikat yoxdur."
         actions={<Button onClick={() => void seed()}><Download className="h-4 w-4" />Kurs sertifikat hədəfləri</Button>} />
+      <Card className="mb-4"><h2 className="font-semibold">CV və LinkedIn üçün sertifikatlar</h2>
+        <p className="text-sm">Yalnız bitirmə tarixi və sübutu olan sertifikatlar. Nişanlar ayrıca göstərilir. Hər üç Kaggle kursunun öz sənədi var.</p>
+        {(data??[]).filter(c=>c.status==="earned" && ["certificate","paid_verified"].includes(c.kind) && c.completed_on && (c.verification_url||c.credential_id||c.file_path)).map(c=><p className="mt-2 text-sm" key={c.id}>{c.name} · {c.institution} · {c.completed_on}</p>)}
+      </Card>
       {loading && <Loading />}{error && <ErrorState error={error} onRetry={reload} />}
       {data && !data.length && <Empty title="Hələ hədəf yoxdur" hint="Kataloqdan sertifikat hədəflərini əlavə edin." />}
       <div className="grid gap-3 md:grid-cols-2">{data?.map((c) => (
         <Card key={c.id} className="cursor-pointer hover:border-accent-400" onClick={() => {setPdf(null);setEdit(c);}}>
-          <div className="flex items-start justify-between gap-2"><div className="font-medium">{c.name}</div><Badge tone={c.status === "earned" ? "VERIFIED" : c.status === "in_progress" ? "RUNNING" : "QUEUED"}>{STATUS[c.status]}</Badge></div>
+          <div className="flex items-start justify-between gap-2"><div className="font-medium">{c.name}</div><Badge tone={c.status === "earned" && !!c.completed_on && !!(c.verification_url||c.file_path||c.credential_id) ? "VERIFIED" : c.status === "in_progress" ? "RUNNING" : "QUEUED"}>{c.status==="earned" && !(c.verification_url||c.file_path||c.credential_id)?"sübut gözlənilir":STATUS[c.status]}</Badge></div>
           <div className="text-xs text-zinc-500">{c.institution} · {KIND[c.kind]}</div>
           {c.requirements && <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{c.requirements}</p>}
           {c.verification_url && <a onClick={(e) => e.stopPropagation()} className="mt-2 inline-flex items-center gap-1 text-xs text-accent-600" href={c.verification_url} target="_blank" rel="noopener noreferrer">Yoxlama linki <ExternalLink className="h-3 w-3" /></a>}

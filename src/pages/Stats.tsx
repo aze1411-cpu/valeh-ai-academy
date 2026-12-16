@@ -4,7 +4,7 @@ import { bakuDate } from "../lib/time";
 import { useAuth } from "../state/auth";
 import { useAsync } from "../state/useAsync";
 
-const CATS: Array<[string, string, string]> = [["python", "Python", "bg-sky-500"], ["ai", "AI", "bg-violet-500"], ["practice", "Praktika", "bg-emerald-500"], ["english", "İngilis", "bg-amber-500"], ["review", "Təkrar", "bg-zinc-400"], ["other", "Digər", "bg-zinc-300"]];
+const CATS: Array<[string, string, string]> = [["python", "Proqramlaşdırma", "bg-sky-500"], ["ai", "AI", "bg-violet-500"], ["practice", "Praktika", "bg-emerald-500"], ["english", "İngilis", "bg-amber-500"], ["review", "Təkrar", "bg-zinc-400"], ["other", "Digər", "bg-zinc-300"]];
 
 export default function Stats() {
   const { profile } = useAuth();
@@ -31,6 +31,9 @@ export default function Stats() {
   const maxDay = Math.max(60, ...byDay.map((x) => x.m));
   const total = data.sessions.reduce((a, s) => a + s.minutes, 0);
   const byCat = CATS.map(([k, l, c]) => ({ k, l, c, m: data.sessions.filter((s) => s.category === k).reduce((a, s) => a + s.minutes, 0) }));
+  const minutesFor=(...keys:string[])=>byCat.filter(x=>keys.includes(x.k)).reduce((n,x)=>n+x.m,0);
+  const split=[minutesFor("ai"),minutesFor("python","practice"),minutesFor("english")];
+  const study=split.reduce((x,y)=>x+y,0);
   const completed = data.lp.filter((x) => x.status === "completed").length;
   const learned = data.vocab.filter((x) => x.status === "learned").length;
   const quizAvg = data.quiz.length ? Math.round((data.quiz.reduce((a, q) => a + q.score / q.max_score, 0) / data.quiz.length) * 100) : null;
@@ -41,6 +44,11 @@ export default function Stats() {
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <PageHeader title="Statistika" en="Statistics" desc={<>Dərs vaxtı son 14 günü, ümumi göstəricilər bütün dövrü əhatə edir. {demo ? <Badge tone="DEMO">DEMO məlumat göstərilir</Badge> : "Demo məlumat ayrıca saxlanılır və burada qarışdırılmır."}</>} />
+      <Card className="mb-4"><h2 className="mb-2 font-semibold">Hədəf və faktiki dərs vaxtı</h2>
+        {["AI","Proqramlaşdırma və praktika","Texniki ingilis"].map((name,i)=><div className="mb-2 text-sm" key={name}>
+          {name} · hədəf {[45,35,20][i]}% · faktiki {study?Math.round(100*split[i]!/study)+"%":"—"} ({split[i]} dəq)
+          <progress aria-label={name} className="block h-2 w-full" value={split[i]} max={study||1}/>
+        </div>)}<p className="text-xs">Son 14 gün. Təkrar və digər vaxt ayrıca hesablanır.</p></Card>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {tile("Öyrənmə vaxtı", `${Math.round(total / 6) / 10} saat`, `${total} dəq / 14 gün`)}
         {tile("Tamamlanmış dərslər", `${completed}`, `${data.lessons} dərsdən`)}

@@ -30,7 +30,7 @@ export default function Courses() {
     if (error) throw error;
     return { courses: data as Course[], progress: await loadCourseProgress() };
   }, []);
-  const list = useMemo(() => (data?.courses ?? []).filter((c) => (month === "all" || (month === "core" && c.roadmap_month !== null && c.course_free === "yes" && c.certificate_type === "free_certificate") || (month === "optional" && c.roadmap_month === null) || String(c.roadmap_month) === month) && `${c.title} ${c.institution}`.toLowerCase().includes(q.toLowerCase())), [data, month, q]);
+  const list = useMemo(() => (data?.courses ?? []).filter((c) => (month === "all" || (month === "core" && !c.owner_id && c.roadmap_month !== null && c.course_free === "yes" && c.certificate_type === "free_certificate") || (month === "optional" && (c.roadmap_month === null || !!c.owner_id)) || String(c.roadmap_month) === month) && `${c.title} ${c.institution}`.toLowerCase().includes(q.toLowerCase())), [data, month, q]);
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">

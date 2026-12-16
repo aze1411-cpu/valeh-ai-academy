@@ -13,7 +13,7 @@ const TABLES: Record<string, unknown[]> = {
 };
 
 /** Signs in with a fake session and answers every Supabase call locally. Nothing leaves the browser. */
-export async function mockSupabase(page: Page, opts: { signedIn?: boolean; bridge?: "down" | "up"; claudeLastPoll?: string | null } = {}): Promise<MockState> {
+export async function mockSupabase(page: Page, opts: { tables?:Record<string,unknown[]>; signedIn?: boolean; bridge?: "down" | "up"; claudeLastPoll?: string | null } = {}): Promise<MockState> {
   const state: MockState = { rpcCalls: [], inserts: [], bridge: opts.bridge ?? "down" };
   if (opts.signedIn !== false) {
     await page.addInitScript(([key, token, uid]) => {
@@ -49,7 +49,7 @@ export async function mockSupabase(page: Page, opts: { signedIn?: boolean; bridg
         const single = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
         return json(single ? row : [row], 201);
       }
-      const rows = TABLES[table] ?? [];
+      const rows = opts.tables?.[table] ?? TABLES[table] ?? [];
       const single = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
       if (single) return rows[0] ? json(rows[0]) : json({ code: "PGRST116", message: "no rows" }, 406);
       return json(rows, 200, { "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` });

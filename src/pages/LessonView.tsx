@@ -2,6 +2,7 @@ import { Bot, ExternalLink, FileText, GraduationCap, Pause, Play, Sparkles, User
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, Card, ErrorState, Field, Loading, PageHeader, Select, Textarea, toast } from "../components/ui";
+import { studyCategory, practiceLink } from "../lib/study";
 import { sendLessonAction, type LessonAction } from "../lib/lessonAi";
 import { humanError, supabase } from "../lib/supabase";
 import type { Course, Lesson, LessonProgress, Note, Vocab } from "../lib/types";
@@ -17,7 +18,7 @@ export default function LessonView() {
     if (l.error) throw l.error;
     const lesson = l.data as Lesson;
     const [c, p, n, v] = await Promise.all([
-      supabase.from("courses").select("id,title,slug,institution,academic_policy_url").eq("id", lesson.course_id).single(),
+      supabase.from("courses").select("id,title,slug,institution,academic_policy_url,official_url").eq("id", lesson.course_id).single(),
       supabase.from("lesson_progress").select("*").eq("lesson_id", lesson.id).maybeSingle(),
       supabase.from("notes").select("*").eq("lesson_id", lesson.id).order("created_at", { ascending: false }),
       supabase.from("vocabulary").select("*").eq("lesson_id", lesson.id).order("term"),
@@ -33,7 +34,7 @@ export default function LessonView() {
   useEffect(() => () => clearInterval(tick.current), []);
   const startTimer = async () => {
     if (!data) return;
-    const cat = data.course.slug.startsWith("cs50p") ? "python" : "ai";
+    const cat = studyCategory(data.course.slug);
     const { data: s, error } = await supabase.from("learning_sessions").insert({ category: cat, lesson_id: data.lesson.id, course_id: data.course.id }).select("id").single();
     if (error) return toast(humanError(error), "err");
     setRunning({ sessionId: s.id, start: Date.now() }); setElapsed(0);
@@ -60,6 +61,7 @@ export default function LessonView() {
 
   const ai = async (a: LessonAction) => {
     if (!data) return;
+    if (data.course.slug.startsWith("cs50") && /\/(psets|projects?)\//i.test(data.lesson.notes_url??"")) return toast("Qiymətləndirilən tapşırıq üçün yalnız https://cs50.ai/ istifadə et.","info");
     setBusy(a);
     try { const r = await sendLessonAction(a, data.lesson, data.course); toast(r.note, "info"); nav(`/chat/${r.conversationId}`); }
     catch (e) { toast(humanError(e), "err"); }
@@ -76,6 +78,7 @@ export default function LessonView() {
   if (loading) return <div className="p-6"><Loading /></div>;
   if (error || !data) return <div className="p-6"><ErrorState error={error ?? "Tapılmadı"} onRetry={reload} /></div>;
   const { lesson, course, progress } = data;
+  const practice=lesson.owner_id==null?practiceLink(course.slug,lesson.position):undefined;
   const mm = String(Math.floor(elapsed / 60)).padStart(2, "0"), ss = String(elapsed % 60).padStart(2, "0");
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
@@ -89,11 +92,14 @@ export default function LessonView() {
                 allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" />
             </div>
           ) : lesson.video_url ? <Card><a className="text-accent-600 underline" href={lesson.video_url} target="_blank" rel="noopener noreferrer">Videonu rəsmi səhifədə aç</a></Card> : null}
+          {lesson.topic && <p className="mb-2 break-words text-sm">{lesson.topic}</p>}
           <div className="flex flex-wrap gap-2">
+            {practice && <a href={practice} target="_blank" rel="noopener noreferrer" className="self-center text-sm underline">Rəsmi praktika</a>}
+            {course.official_url && course.official_url!==lesson.notes_url && <a href={course.official_url} target="_blank" rel="noopener noreferrer" className="self-center text-sm underline">Kurs proqramı</a>}
             {!lesson.source_verified_at && <span className="text-xs">Mənbənin son yoxlaması · UNKNOWN</span>}
             {lesson.notes_url && <a href={lesson.notes_url} target="_blank" rel="noopener noreferrer"><Button size="sm"><FileText className="h-3.5 w-3.5" />Dərs materialı (notes)<ExternalLink className="h-3 w-3" /></Button></a>}
             {lesson.transcript_url && <a href={lesson.transcript_url} target="_blank" rel="noopener noreferrer"><Button size="sm"><FileText className="h-3.5 w-3.5" />Rəsmi transkript<ExternalLink className="h-3 w-3" /></Button></a>}
-            {lesson.video_url && <a href={lesson.video_url} target="_blank" rel="noopener noreferrer"><Button size="sm">YouTube<ExternalLink className="h-3 w-3" /></Button></a>}
+            {lesson.video_url && lesson.youtube_id && <a href={lesson.video_url} target="_blank" rel="noopener noreferrer"><Button size="sm">{lesson.video_url.includes("youtube.com")?"YouTube":"Rəsmi video"}<ExternalLink className="h-3 w-3" /></Button></a>}
           </div>
           <Card>
             <h2 className="mb-3 text-sm font-semibold">AI ilə öyrən <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">Video Learning Engine</span></h2>
