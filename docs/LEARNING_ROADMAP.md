@@ -1,16 +1,89 @@
-# 6 aylıq təhsil planı (Applied AI / AI Automation Engineer)
+# 6 mərhələli təhsil planı — Applied AI / AI Automation Engineer
 
-Məzmun saytda **Təhsil planı** bölməsindədir (`src/data/roadmap.ts`). Qısa:
+Hədəf 6 ay, məcburi son tarix deyil. 45% AI (nəzəri və praktiki), 35% proqramlaşdırma (20% əsaslar, 15% kod məşqi), 20% texniki ingilis. 180 dəq: 81/63/36. Bazar istirahət/təkrar. A2 və B1 ardıcıl, hər gün paralel. Sertifikat əldə etmə şərtləri kurs təminatçısına məxsusdur; AI CS50 qiymətləndirilən tapşırıqları həll etmir.
 
-| Ay | Mövzu | Əsas kurslar | Layihə |
-|---|---|---|---|
-| 1 | Python əsasları (CS50P Week 0–3), AI Fluency, AI Capabilities & Limitations, OpenAI Academy, texniki ingilis | cs50p, anthropic-ai-fluency, anthropic-capabilities, openai-academy | P1 CLI köməkçi |
-| 2 | CS50P 4–7, Claude Code, Git/GitHub, JSON, API, debugging | cs50p, claude-code-in-action, claude-api | P2 API məlumat aləti |
-| 3 | CS50P 8–9 + final, MS GenAI, MCP, SQL, Supabase, n8n, RAG | cs50p, ms-genai, anthropic-mcp | P3 Mini RAG |
-| 4 | HF Agents, MS AI Agents, tool calling, multi-agent, memory, eval | hf-agents, ms-agents | P4 Avtomatlaşdırma agenti |
-| 5 | Google MLCC, NumPy, Pandas, statistika, ehtimal, xətti cəbr | google-mlcc, kaggle-learn | P5 (1) |
-| 6 | CS50 AI, HF LLM, fast.ai, Transformers, embeddings, fine-tuning, LLM eval | cs50ai, hf-llm, fastai | P5 yekun |
+## Ay 1: Python və AI əsasları
+CS50P Week 0–3, AI savadlılığı, texniki ingilis A2. Tələsmədən təməl qur.
 
-Gündəlik: defolt 3 saat (1/2/3/4 saat seçilir): Python 25% · AI 30% · Praktika 25% · İngilis 20%. Həftədə 6 aktiv gün, bazar — istirahət/təkrar. Plan yerinə yetirilməyəndə (<50%) növbəti gün AI payı azalır, təkrar əlavə olunur, yarımçıq işlər “dünəndən” kimi keçir. Növbəti aya keçid məcburi deyil.
+Kurslar: cs50p, anthropic-ai-fluency, anthropic-capabilities, fcc-english-a2.
 
-Kurs kataloqu (17 kurs) `supabase/migrations/20261215000007_seed_catalog.sql`-dadır: hər kurs üçün rəsmi link, səviyyə, müddət, pulsuz olub-olmaması, sertifikat növü (pulsuz sertifikat / nişan / ödənişli verified / yoxdur / təsdiqlənməyib), son yoxlama tarixi və qeyd. Təsdiqlənməyən məlumat “unknown” kimi saxlanılır.
+- H1: CS50P 0 + AI Fluency
+- H2: CS50P 1 + AI Fluency assessment
+- H3: CS50P 2 + AI Capabilities
+- H4: CS50P 3 + təkrar; hər gün A2
+
+Layihə: P1: Şəxsi CLI köməkçi.
+İmtahan: Python əsasları, AI cavabının yoxlanması, EN–AZ terminlər.
+Sertifikat hədəfləri: anthropic-ai-fluency, anthropic-capabilities.
+
+## Ay 2: Proqramlaşdırma və AI alətləri
+CS50P Week 4–7, Git, HTTP API, test, debugging, Linux terminal. Claude Code 101; A2 paralel.
+
+Kurslar: cs50p, claude-code-101, fcc-english-a2.
+
+- H1: CS50P 4 + HTTP/JSON
+- H2: CS50P 5 + Git
+- H3: CS50P 6 + Claude Code 101
+- H4: CS50P 7 + debugging, təhlükəsiz kod yoxlaması
+
+Layihə: P2: Pulsuz açıq API məlumat aləti, testlər və README.
+İmtahan: HTTP, test, Git və debugging.
+Sertifikat hədəfləri: claude-code-101.
+
+## Ay 3: SQL, backend, MCP və RAG
+CS50P Week 8–9 və müstəqil final, CS50 SQL və HF MCP. SQL sertifikatı üçün lazım gələrsə ayı uzat.
+
+Kurslar: cs50p, cs50sql, hf-mcp, fcc-english-a2.
+
+- H1: CS50P 8 + SQL querying/relating
+- H2: CS50P 9 + SQL designing/writing
+- H3: HF MCP fundamentals + SQL viewing/optimizing/scaling
+- H4: Müstəqil CS50P final + CS50SQL final planı + RAG demo; A2 exam hazır olduqda
+
+Layihə: P3: Mənbəli Mini RAG — lokal sənəd axtarışı və API.
+İmtahan: SQL, OOP, MCP, RAG.
+Sertifikat hədəfləri: cs50p, cs50sql, hf-mcp, fcc-english-a2.
+
+## Ay 4: Agentlər və avtomatlaşdırma
+HF Agents fundamentals, tool calling, memory, eval, təhlükəsizlik. İngilis B1 yalnız A2-dən sonra.
+
+Kurslar: hf-agents, fcc-english-b1.
+
+- H1: HF Agents Unit 1
+- H2: Tool calling və lokal test doubles
+- H3: Memory, workflow, icazələr
+- H4: Evaluation və HF final yalnız pulsuz limitdə; B1 paralel
+
+Layihə: P4: İcazəli tool calling və eval olan avtomatlaşdırma agenti.
+İmtahan: Agent arxitekturası, eval, injection müdafiəsi.
+Sertifikat hədəfləri: hf-agents.
+
+## Ay 5: Machine Learning və data
+Kaggle Python/Pandas/Data Viz, Intro və Intermediate ML. Statistik təməl; B1 paralel.
+
+Kurslar: kaggle-learn, kaggle-intro-ml, kaggle-intermediate-ml, fcc-english-b1.
+
+- H1: Python/Pandas/Data Viz təkrar
+- H2: Intro to ML
+- H3: Intermediate ML: missing values, pipelines, validation
+- H4: Dataset, baseline, metrics və hesabat
+
+Layihə: P5: ML dataset analizi və reproducible model.
+İmtahan: Data leakage, validation, ML metrics.
+Sertifikat hədəfləri: kaggle-learn, kaggle-intro-ml, kaggle-intermediate-ml.
+
+## Ay 6: Deep Learning və yekun Applied AI
+Kaggle Intro to Deep Learning, LLM və embeddings üzrə müstəqil praktika, deployment və B1 exam. HF LLM və CS50AI yalnız əlavə, ilkin şərtlər ödənəndə.
+
+Kurslar: kaggle-deep-learning, fcc-english-b1.
+
+- H1: Kaggle Deep Learning
+- H2: Embeddings və LLM anlayışları
+- H3: Lokal servis, Docker, GitHub CI, eval
+- H4: Yekun portfolio, README, demo və B1 exam hazır olduqda
+
+Layihə: P6: Yekun AI platforması — data, retrieval, eval, test, deployment.
+İmtahan: Deep Learning, LLM, deployment, təhlükəsizlik.
+Sertifikat hədəfləri: kaggle-deep-learning, fcc-english-b1.
+
+Kataloq yeniləməsi: [catalog_refresh_20261216.sql](catalog_refresh_20261216.sql). Köhnə kurslar və irəliləyiş saxlanır; əlavə resurslar əsas kurs sertifikatı hesab olunmur. Ödənişli API, yeni plan və kredit yoxdur.
