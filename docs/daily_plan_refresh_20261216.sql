@@ -24,7 +24,6 @@ declare
   v_ex public.exercises;
   v_due int;
   v_weak text;
-  v_ai_share numeric := 0.45;
   v_review_share numeric := 0.0;
   v_plan public.daily_plans;
   v_carry jsonb := '[]'::jsonb;
@@ -41,11 +40,12 @@ begin
      where not coalesce((i ->> 'done')::boolean, false) and coalesce(i ->> 'category', '') in ('python', 'ai', 'practice');
   end if;
   if v_prev_rate is not null and v_prev_rate < 0.5 then
-    v_ai_share := 0.35; v_review_share := 0.10;
+    v_review_share := 0.10;
   end if;
 
   select * into v_py from public.lessons l
    where l.course_id = (select id from public.courses where slug = 'cs50p' and owner_id is null)
+     and (l.owner_id is null or l.owner_id=v_owner)
      and not exists (select 1 from public.lesson_progress p where p.lesson_id = l.id and p.owner_id = v_owner and p.status = 'completed')
    order by l.position limit 1;
 
@@ -71,7 +71,10 @@ begin
 
   select c.slug,c.official_url into v_english from public.courses c
    where c.owner_id is null and c.course_free='yes' and c.certificate_type='free_certificate'
-     and c.slug=case when coalesce(v_prof.current_month,1)<=3 then 'fcc-english-a2' else 'fcc-english-b1' end;
+     and c.slug=case when coalesce(v_prof.current_month,1)<=3 or not exists (
+       select 1 from public.certificates ce join public.courses ca on ca.id=ce.course_id
+       where ce.owner_id=v_owner and ce.status='earned' and ca.slug='fcc-english-a2' and ca.owner_id is null
+     ) then 'fcc-english-a2' else 'fcc-english-b1' end;
 
   v_program_title := case coalesce(v_prof.current_month,1)
     when 1 then 'Python əsasları və müstəqil məşq'
