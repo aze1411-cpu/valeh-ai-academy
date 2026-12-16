@@ -30,16 +30,16 @@ export default function Courses() {
     if (error) throw error;
     return { courses: data as Course[], progress: await loadCourseProgress() };
   }, []);
-  const list = useMemo(() => (data?.courses ?? []).filter((c) => (month === "all" || String(c.roadmap_month) === month) && `${c.title} ${c.institution}`.toLowerCase().includes(q.toLowerCase())), [data, month, q]);
+  const list = useMemo(() => (data?.courses ?? []).filter((c) => (month === "all" || (month === "core" && c.roadmap_month !== null && c.course_free === "yes" && c.certificate_type === "free_certificate") || (month === "optional" && c.roadmap_month === null) || String(c.roadmap_month) === month) && `${c.title} ${c.institution}`.toLowerCase().includes(q.toLowerCase())), [data, month, q]);
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
-      <PageHeader title="Kurslar" en="Courses" desc="Rəsmi pulsuz kurslar. Sertifikat növü rəsmi səhifədən yoxlanılıb; təsdiqlənməyən məlumat “təsdiqlənməyib” kimi göstərilir."
+      <PageHeader title="Kurslar" en="Courses" desc="Əsas proqram və əlavə resurslar ayrıdır. Yalnız pulsuz təhsil və sertifikat kateqoriyasındakı kurslar əsas plana daxildir."
         actions={<Button variant="primary" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Kurs əlavə et</Button>} />
       <div className="mb-4 flex flex-wrap gap-2">
         <Input placeholder="Axtar…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" aria-label="Kurs axtarışı" />
         <Select value={month} onChange={(e) => setMonth(e.target.value)} className="w-40" aria-label="Ay filtri">
-          <option value="all">Bütün aylar</option>{[1, 2, 3, 4, 5, 6].map((m) => <option key={m} value={m}>Ay {m}</option>)}
+          <option value="all">Bütün kurslar</option><option value="core">Əsas proqram</option><option value="optional">Əlavə resurslar</option>{[1, 2, 3, 4, 5, 6].map((m) => <option key={m} value={m}>Ay {m}</option>)}
         </Select>
       </div>
       {loading && <Loading />}
@@ -53,7 +53,7 @@ export default function Courses() {
             <Card key={c.id} className="flex flex-col">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs text-zinc-500">{c.institution}{c.roadmap_month ? ` · Ay ${c.roadmap_month}` : ""}{c.owner_id ? " · şəxsi" : ""}</div>
+                  <div className="text-xs text-zinc-500">{c.institution}{c.roadmap_month ? ` · Ay ${c.roadmap_month}` : " · Əlavə resurs"}{c.owner_id ? " · şəxsi" : ""}</div>
                   <Link to={`/courses/${c.id}`} className="font-semibold hover:underline">{c.title}</Link>
                 </div>
                 <a href={c.official_url} target="_blank" rel="noopener noreferrer" aria-label="Rəsmi səhifə" className="shrink-0 rounded-md p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><ExternalLink className="h-4 w-4" /></a>

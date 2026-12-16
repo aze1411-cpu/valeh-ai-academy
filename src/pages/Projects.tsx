@@ -17,7 +17,7 @@ export default function Projects() {
     const rows = PORTFOLIO.filter((p) => !have.has(p.slug)).map((p) => ({ slug: p.slug, title: p.title, month: p.month, goal: p.goal, skills: p.skills, milestones: p.milestones.map((t) => ({ title: t, done: false })) }));
     if (!rows.length) return toast("Artıq əlavə olunub", "info");
     const { error } = await supabase.from("portfolio_projects").insert(rows);
-    toast(error ? humanError(error) : "5 portfolio layihəsi əlavə olundu", error ? "err" : "ok"); void reload();
+    toast(error ? humanError(error) : `${rows.length} portfolio layihəsi əlavə olundu`, error ? "err" : "ok"); void reload();
   };
   const update = async (p: Project, patch: Partial<Project>) => {
     const { error } = await supabase.from("portfolio_projects").update(patch).eq("id", p.id);
@@ -26,9 +26,9 @@ export default function Projects() {
   };
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <PageHeader title="Layihələr" en="Portfolio projects" desc="6 ay ərzində 5 portfolio layihəsi. Hər layihənin mərhələləri, GitHub və demo linkləri." actions={<Button onClick={() => void seed()}><Download className="h-4 w-4" />5 layihəni əlavə et</Button>} />
+      <PageHeader title="Layihələr" en="Portfolio projects" desc="6 ay ərzində 6 portfolio layihəsi. Hər layihənin mərhələləri, GitHub və demo linkləri." actions={<Button onClick={() => void seed()}><Download className="h-4 w-4" />6 layihəni əlavə et</Button>} />
       {loading && <Loading />}{error && <ErrorState error={error} onRetry={reload} />}
-      {data && !data.length && <Empty title="Layihə yoxdur" hint="“5 layihəni əlavə et” — roadmap layihələri yaradılır." />}
+      {data && !data.length && <Empty title="Layihə yoxdur" hint="“6 layihəni əlavə et” — roadmap layihələri yaradılır." />}
       <div className="grid gap-3 md:grid-cols-2">
         {data?.map((p) => {
           const done = p.milestones.filter((m) => m.done).length;

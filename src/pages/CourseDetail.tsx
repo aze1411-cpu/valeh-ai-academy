@@ -47,7 +47,7 @@ export default function CourseDetail() {
         </div>
       )}
       <Card className="mb-5"><dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">{rows.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-36 shrink-0 text-zinc-500">{k}</dt><dd className="min-w-0 break-words">{v||"UNKNOWN"}</dd></div>)}</dl></Card>
-      {!lessons.length && <Empty title="Bu kursda hələ dərs yoxdur" hint="Video dərs linki əlavə edin — YouTube linki tanınır." />}
+      {!lessons.length && <Empty title="Bu kursda hələ dərs yoxdur" hint="Rəsmi səhifədən kursa başlayın. Academy daxilində dərs siyahısı hələ əlavə edilməyib; kurs tamamlanması təminatçının qaydalarına əsaslanır." />}
       {[...modules.map((m) => ({ id: m.id, title: m.title, url: m.official_url })), { id: null as string | null, title: "Əlavə dərslər", url: null }].map((m) => {
         const ls = byModule(m.id);
         if (!ls.length && m.id === null) return null;

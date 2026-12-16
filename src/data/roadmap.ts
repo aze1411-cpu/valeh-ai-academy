@@ -5,63 +5,215 @@ export interface RoadmapMonth {
 }
 export const ROADMAP: RoadmapMonth[] = [
   {
-    month: 1, title: "Əsaslar: Python + AI savadlılığı", goal: "Python-un ilk 4 həftəsi (Week 0–3), AI-nin imkan və məhdudiyyətləri, texniki ingilis dilinin bazası.",
-    courses: ["cs50p", "anthropic-ai-fluency", "anthropic-capabilities", "openai-academy"],
-    topics: ["Functions, Variables", "Conditionals", "Loops", "Exceptions", "AI Fluency (4D)", "LLM capabilities & limitations", "Prompt basics", "Technical English: 150 terms"],
-    weekly: ["H1: CS50P Week 0 + AI Fluency 1–4", "H2: CS50P Week 1 + AI Fluency 5–10", "H3: CS50P Week 2 + Capabilities & Limitations", "H4: CS50P Week 3 + OpenAI Academy (Build with AI) + təkrar"],
-    project: "P1: Şəxsi CLI köməkçi (Python, input/output, şərtlər, dövrlər)",
-    exam: "Ay 1 imtahanı: Python əsasları (functions, conditionals, loops, exceptions) + 40 texniki termin",
-    assessment: ["Funksiya yazıb izah edə bilirəm", "try/except istifadə edirəm", "AI cavabını yoxlamağı bilirəm", "150 terminin 70%-i"],
-    certificates: ["anthropic-ai-fluency"],
+    "month": 1,
+    "title": "Python və AI əsasları",
+    "goal": "CS50P Week 0–3, AI savadlılığı, texniki ingilis A2. Tələsmədən təməl qur.",
+    "courses": [
+      "cs50p",
+      "anthropic-ai-fluency",
+      "anthropic-capabilities",
+      "fcc-english-a2"
+    ],
+    "topics": [
+      "Functions, variables, conditions, loops",
+      "Exceptions",
+      "AI Fluency 4D",
+      "Prompting, verification",
+      "Technical English A2"
+    ],
+    "weekly": [
+      "H1: CS50P 0 + AI Fluency",
+      "H2: CS50P 1 + AI Fluency assessment",
+      "H3: CS50P 2 + AI Capabilities",
+      "H4: CS50P 3 + təkrar; hər gün A2"
+    ],
+    "project": "P1: Şəxsi CLI köməkçi",
+    "exam": "Python əsasları, AI cavabının yoxlanması, EN–AZ terminlər",
+    "assessment": [
+      "Sıfırdan funksiya və dövr yazıram",
+      "AI cavabını mənbə ilə yoxlayıram",
+      "Sadə texniki mətni izah edirəm"
+    ],
+    "certificates": [
+      "anthropic-ai-fluency",
+      "anthropic-capabilities"
+    ]
   },
   {
-    month: 2, title: "Python dərinləşmə + Claude Code + Git", goal: "CS50P Week 4–7, Claude Code ilə işləmək, Git/GitHub, JSON, API, debugging.",
-    courses: ["cs50p", "claude-code-in-action", "claude-api"],
-    topics: ["Libraries, APIs (requests)", "Unit tests (pytest)", "File I/O, CSV", "Regular expressions", "Git & GitHub flow", "JSON", "HTTP API", "Debugging"],
-    weekly: ["H1: CS50P Week 4 (Libraries) + JSON/API", "H2: CS50P Week 5 (Unit Tests) + Git əsasları", "H3: CS50P Week 6 (File I/O) + Claude Code in Action", "H4: CS50P Week 7 (Regex) + debugging məşqləri"],
-    project: "P2: API-dən məlumat çəkib CSV/JSON-a yazan skript (testlərlə)",
-    exam: "Ay 2 imtahanı: libraries, tests, file I/O, regex, Git",
-    assessment: ["pytest ilə test yazıram", "API sorğusu göndərib JSON emal edirəm", "Git branch/commit/PR bilirəm"],
-    certificates: ["claude-code-in-action"],
+    "month": 2,
+    "title": "Proqramlaşdırma və AI alətləri",
+    "goal": "CS50P Week 4–7, Git, HTTP API, test, debugging, Linux terminal. Claude Code 101; A2 paralel.",
+    "courses": [
+      "cs50p",
+      "claude-code-101",
+      "fcc-english-a2"
+    ],
+    "topics": [
+      "Libraries, pytest, JSON/CSV, regex",
+      "Git branch/PR",
+      "Linux terminal",
+      "HTTP REST API",
+      "AI-assisted development"
+    ],
+    "weekly": [
+      "H1: CS50P 4 + HTTP/JSON",
+      "H2: CS50P 5 + Git",
+      "H3: CS50P 6 + Claude Code 101",
+      "H4: CS50P 7 + debugging, təhlükəsiz kod yoxlaması"
+    ],
+    "project": "P2: Pulsuz açıq API məlumat aləti, testlər və README",
+    "exam": "HTTP, test, Git və debugging",
+    "assessment": [
+      "API cavabını emal edirəm",
+      "Test yazıram və Git PR yoxlayıram",
+      "AI kodunu izah edib təhlükəsizlik səhvlərini tapıram"
+    ],
+    "certificates": [
+      "claude-code-101"
+    ]
   },
   {
-    month: 3, title: "OOP, final layihə, MCP, SQL, Supabase, RAG", goal: "CS50P Week 8–9 və final project, Generative AI əsasları, MCP, SQL, Supabase, n8n, RAG anlayışı.",
-    courses: ["cs50p", "ms-genai", "anthropic-mcp", "claude-api"],
-    topics: ["OOP (classes)", "Et Cetera", "CS50P final project", "Prompt engineering", "MCP servers/clients", "SQL əsasları", "Supabase (Postgres, RLS)", "n8n workflow", "RAG: chunking, retrieval"],
-    weekly: ["H1: CS50P Week 8 (OOP) + MS GenAI 1–5", "H2: CS50P Week 9 + SQL + Supabase", "H3: MCP kursu + n8n bir workflow", "H4: CS50P final project (öz işiniz) + RAG anlayışı"],
-    project: "P3: Sadə RAG sual-cavab (lokal sənədlər, açar söz/FTS axtarışı)",
-    exam: "Ay 3 imtahanı: OOP, SQL, MCP anlayışları, RAG",
-    assessment: ["Class yazıram", "SELECT/JOIN yazıram", "MCP nədir izah edirəm", "RAG axınını çəkirəm"],
-    certificates: ["cs50p"],
+    "month": 3,
+    "title": "SQL, backend, MCP və RAG",
+    "goal": "CS50P Week 8–9 və müstəqil final, CS50 SQL və HF MCP. SQL sertifikatı üçün lazım gələrsə ayı uzat.",
+    "courses": [
+      "cs50p",
+      "cs50sql",
+      "hf-mcp",
+      "fcc-english-a2"
+    ],
+    "topics": [
+      "OOP",
+      "SQL SELECT/JOIN",
+      "PostgreSQL, RLS",
+      "MCP",
+      "REST backend",
+      "RAG, chunking, retrieval, citations"
+    ],
+    "weekly": [
+      "H1: CS50P 8 + SQL querying/relating",
+      "H2: CS50P 9 + SQL designing/writing",
+      "H3: HF MCP fundamentals + SQL viewing/optimizing/scaling",
+      "H4: Müstəqil CS50P final + CS50SQL final planı + RAG demo; A2 exam hazır olduqda"
+    ],
+    "project": "P3: Mənbəli Mini RAG — lokal sənəd axtarışı və API",
+    "exam": "SQL, OOP, MCP, RAG",
+    "assessment": [
+      "SELECT və JOIN yazıram",
+      "Tool/data sərhədini izah edirəm",
+      "Mənbəli axtarışa test yazıram"
+    ],
+    "certificates": [
+      "cs50p",
+      "cs50sql",
+      "hf-mcp",
+      "fcc-english-a2"
+    ]
   },
   {
-    month: 4, title: "AI agentləri və avtomatlaşdırma", goal: "Agentic AI, tool calling, multi-agent, memory, evaluation, workflow automation.",
-    courses: ["hf-agents", "ms-agents", "claude-api"],
-    topics: ["Agent nədir", "Tool calling", "ReAct", "Multi-agent", "Agent memory", "Evaluation", "Workflow automation"],
-    weekly: ["H1: HF Agents Unit 1 + MS Agents 1–4", "H2: Tool calling məşqləri", "H3: Multi-agent + memory", "H4: Evaluation + HF Agents final challenge"],
-    project: "P4: Tool calling istifadə edən avtomatlaşdırma agenti (pulsuz/lokal)",
-    exam: "Ay 4 imtahanı: agent arxitekturası, tool calling, eval",
-    assessment: ["Tool calling axınını qururam", "Agent üçün eval yazıram"],
-    certificates: ["hf-agents"],
+    "month": 4,
+    "title": "Agentlər və avtomatlaşdırma",
+    "goal": "HF Agents fundamentals, tool calling, memory, eval, təhlükəsizlik. İngilis B1 yalnız A2-dən sonra.",
+    "courses": [
+      "hf-agents",
+      "fcc-english-b1"
+    ],
+    "topics": [
+      "Agent loop",
+      "Tool calling",
+      "ReAct",
+      "Multi-agent",
+      "n8n/local workflows",
+      "Prompt injection",
+      "Human approval"
+    ],
+    "weekly": [
+      "H1: HF Agents Unit 1",
+      "H2: Tool calling və lokal test doubles",
+      "H3: Memory, workflow, icazələr",
+      "H4: Evaluation və HF final yalnız pulsuz limitdə; B1 paralel"
+    ],
+    "project": "P4: İcazəli tool calling və eval olan avtomatlaşdırma agenti",
+    "exam": "Agent arxitekturası, eval, injection müdafiəsi",
+    "assessment": [
+      "Agentin alət seçimlərini izah edirəm",
+      "İcazə sərhədləri və təhlükəsizlik testləri qururam"
+    ],
+    "certificates": [
+      "hf-agents"
+    ]
   },
   {
-    month: 5, title: "Machine Learning əsasları", goal: "Google MLCC, NumPy, Pandas, statistika, ehtimal, xətti cəbr, model training və evaluation.",
-    courses: ["google-mlcc", "kaggle-learn"],
-    topics: ["Linear regression", "Logistic regression", "Classification metrics", "NumPy", "Pandas", "Statistics & probability", "Linear algebra basics", "Train/validation/test", "Overfitting"],
-    weekly: ["H1: MLCC Linear/Logistic regression + NumPy", "H2: Pandas + Kaggle Learn", "H3: Statistika/ehtimal + metrics", "H4: Kiçik model train + evaluation"],
-    project: "P5 (1-ci hissə): Dataset üzərində sadə model + hesabat",
-    exam: "Ay 5 imtahanı: ML əsasları, metrics, Pandas",
-    assessment: ["Pandas ilə məlumat təmizləyirəm", "precision/recall izah edirəm"],
-    certificates: ["kaggle-learn"],
+    "month": 5,
+    "title": "Machine Learning və data",
+    "goal": "Kaggle Python/Pandas/Data Viz, Intro və Intermediate ML. Statistik təməl; B1 paralel.",
+    "courses": [
+      "kaggle-learn",
+      "kaggle-intro-ml",
+      "kaggle-intermediate-ml",
+      "fcc-english-b1"
+    ],
+    "topics": [
+      "Pandas",
+      "Data visualization",
+      "Regression, classification",
+      "Validation",
+      "Cross-validation",
+      "Data leakage",
+      "Metrics"
+    ],
+    "weekly": [
+      "H1: Python/Pandas/Data Viz təkrar",
+      "H2: Intro to ML",
+      "H3: Intermediate ML: missing values, pipelines, validation",
+      "H4: Dataset, baseline, metrics və hesabat"
+    ],
+    "project": "P5: ML dataset analizi və reproducible model",
+    "exam": "Data leakage, validation, ML metrics",
+    "assessment": [
+      "Train/test ayırıram",
+      "Model nəticələrini müqayisə edirəm",
+      "Metrikləri düzgün izah edirəm"
+    ],
+    "certificates": [
+      "kaggle-learn",
+      "kaggle-intro-ml",
+      "kaggle-intermediate-ml"
+    ]
   },
   {
-    month: 6, title: "Dərin öyrənmə və LLM-lər", goal: "CS50 AI, Hugging Face LLM, fast.ai: neural networks, Transformers, tokenization, embeddings, fine-tuning, LLM evaluation.",
-    courses: ["cs50ai", "hf-llm", "fastai"],
-    topics: ["Neural networks", "Transformers", "Tokenization", "Embeddings", "Fine-tuning", "LLM evaluation"],
-    weekly: ["H1: CS50 AI (search, knowledge) + fast.ai 1", "H2: HF LLM: Transformers, tokenizers", "H3: Embeddings + fine-tuning anlayışı", "H4: LLM eval + portfolio yekunu"],
-    project: "P5 (yekun): Portfolio — AI avtomatlaşdırma layihəsi + README + demo",
-    exam: "Ay 6 imtahanı: NN, Transformers, embeddings, eval",
-    assessment: ["Transformer-in əsas hissələrini izah edirəm", "Embedding ilə axtarışı izah edirəm"],
-    certificates: ["cs50ai"],
-  },
+    "month": 6,
+    "title": "Deep Learning və yekun Applied AI",
+    "goal": "Kaggle Intro to Deep Learning, LLM və embeddings üzrə müstəqil praktika, deployment və B1 exam. HF LLM və CS50AI yalnız əlavə, ilkin şərtlər ödənəndə.",
+    "courses": [
+      "kaggle-deep-learning",
+      "fcc-english-b1"
+    ],
+    "topics": [
+      "Neural networks",
+      "Embeddings",
+      "Transformer concepts",
+      "RAG evaluation",
+      "Docker/local deployment",
+      "CI/CD",
+      "Security and monitoring"
+    ],
+    "weekly": [
+      "H1: Kaggle Deep Learning",
+      "H2: Embeddings və LLM anlayışları",
+      "H3: Lokal servis, Docker, GitHub CI, eval",
+      "H4: Yekun portfolio, README, demo və B1 exam hazır olduqda"
+    ],
+    "project": "P6: Yekun AI platforması — data, retrieval, eval, test, deployment",
+    "exam": "Deep Learning, LLM, deployment, təhlükəsizlik",
+    "assessment": [
+      "Model məhdudiyyətlərini izah edirəm",
+      "API və eval testləri işləyir",
+      "Demo və sənədləşməni müstəqil təqdim edirəm"
+    ],
+    "certificates": [
+      "kaggle-deep-learning",
+      "fcc-english-b1"
+    ]
+  }
 ];

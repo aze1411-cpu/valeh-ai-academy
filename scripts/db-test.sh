@@ -30,4 +30,8 @@ for t in "$ROOT"/supabase/tests/[1-9]*.sql; do
   if ! "${PSQL[@]}" -f "$t" >/dev/null 2>"$TMP/err"; then status=1; fi
   grep -E "PASS|FAIL|ERROR|CONTEXT" "$TMP/err" | sed "s/^psql:[^ ]* //" || true
 done
+if [ "$status" -eq 0 ]; then
+  echo "test: curriculum refresh (throwaway database only)"
+  "${PSQL[@]}" -f "$ROOT/docs/catalog_refresh_20261216.sql" -f "$ROOT/docs/daily_plan_refresh_20261216.sql" -f "$ROOT/docs/curriculum_check_20261216.sql" >/dev/null
+fi
 exit $status
