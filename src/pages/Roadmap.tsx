@@ -25,7 +25,7 @@ export default function Roadmap() {
   const m = ROADMAP.find((x) => x.month === open)!;
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <PageHeader title="Təhsil planı" en="6-month roadmap" desc="Məqsəd: Applied AI / AI Automation Engineer. Keçid məcburi deyil — özünüzü hazır hiss edəndə növbəti aya keçin." />
+      <PageHeader title="Təhsil planı" en="6-month roadmap" desc="Məqsəd: Applied AI / AI Automation Engineer. 6 mərhələ hədəfdir, son tarix deyil. Sertifikat şərtləri və bacarıq yoxlaması tamamlananda növbəti mərhələyə keçin." />
       <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label="Aylar">
         {ROADMAP.map((x) => (
           <button key={x.month} aria-pressed={open === x.month} onClick={() => setOpen(x.month)}
@@ -42,7 +42,7 @@ export default function Roadmap() {
           <section><h3 className="mb-2 text-sm font-semibold">Kurslar</h3><ul className="space-y-1 text-sm">{m.courses.map((s) => { const c = data?.find((x) => x.slug === s); return <li key={s}>{c ? <Link to={`/courses/${c.id}`} className="text-accent-600 hover:underline">{c.title}</Link> : <span className="text-zinc-500">{s} (kataloqda yoxdur)</span>}{c && <a aria-label={c.title+" — rəsmi səhifə"} href={c.official_url} target="_blank" rel="noopener noreferrer" className="ml-1 inline-block align-middle text-zinc-500 dark:text-zinc-400"><ExternalLink className="h-3 w-3" /></a>}</li>; })}</ul></section>
           <section><h3 className="mb-2 text-sm font-semibold">Mövzular</h3><div className="flex flex-wrap gap-1.5">{m.topics.map((t) => <span key={t} className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">{t}</span>)}</div></section>
           <section><h3 className="mb-2 text-sm font-semibold">Həftəlik plan</h3><ol className="list-decimal space-y-1 pl-5 text-sm">{m.weekly.map((w) => <li key={w}>{w}</li>)}</ol></section>
-          <section><h3 className="mb-2 text-sm font-semibold">Gündəlik</h3><p className="text-sm text-zinc-600 dark:text-zinc-400">{profile?.daily_minutes ?? 180} dəq: Python 25% · AI 30% · Praktika 25% · İngilis 20%. Bazar — istirahət/təkrar.</p></section>
+          <section><h3 className="mb-2 text-sm font-semibold">Gündəlik</h3><p className="text-sm text-zinc-600 dark:text-zinc-400">{profile?.daily_minutes ?? 180} dəq: AI 45% · Proqramlaşdırma 35% (nəzəriyyə 20%, praktika 15%) · Texniki ingilis 20%. Bazar — istirahət/təkrar.</p></section>
           <section><h3 className="mb-2 text-sm font-semibold">Layihə</h3><p className="text-sm">{m.project}</p><Link to="/projects" className="text-xs text-accent-600 hover:underline">Layihələr</Link></section>
           <section><h3 className="mb-2 text-sm font-semibold">İmtahan</h3><p className="text-sm">{m.exam}</p><Link to="/exams" className="text-xs text-accent-600 hover:underline">İmtahanlar</Link></section>
           <section className="md:col-span-2"><h3 className="mb-2 text-sm font-semibold">Bacarıq yoxlaması (ayın sonu)</h3><ul className="space-y-1 text-sm">{m.assessment.map((a) => <li key={a} className="flex gap-2"><span className="text-zinc-500 dark:text-zinc-400">□</span>{a}</li>)}</ul></section>
