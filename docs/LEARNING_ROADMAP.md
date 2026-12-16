@@ -87,3 +87,49 @@ Layihə: P6: Yekun AI platforması — data, retrieval, eval, test, deployment.
 Sertifikat hədəfləri: kaggle-deep-learning, fcc-english-b1.
 
 Kataloq yeniləməsi: [catalog_refresh_20261216.sql](catalog_refresh_20261216.sql). Köhnə kurslar və irəliləyiş saxlanır; əlavə resurslar əsas kurs sertifikatı hesab olunmur. Ödənişli API, yeni plan və kredit yoxdur.
+
+## Praktika və keçid şərtləri
+
+### Mərhələ 1
+
+1. Linux terminalında qovluq yarat, fayl yolunu izah et.
+2. CLI menyusunda yanlış seçimi sına.
+3. Dövr üçün boş siyahı və təkrar giriş nümunəsi qur.
+4. Xətanı tut və bir uğursuz çağırışı izah et.
+
+### Mərhələ 2
+
+1. GET sorğusunu JSON sxemi ilə yoxla.
+2. Git budağında uğurlu və uğursuz pytest halları yaz.
+3. CSV ixracını UTF-8 ilə sına.
+4. Timeout və boş cavabı test double ilə təkrarla.
+
+### Mərhələ 3
+
+1. SQLite cədvəlində hissələri və mənbə ID-lərini saxla.
+2. Backend üçün REST API qur və giriş tipini yoxla.
+3. Lokal embeddings və Vector DB ilə ilk üç nəticəni mətn axtarışı ilə müqayisə et.
+4. RAG chatbot üçün sitat və cavabsız sualları sına.
+
+### Mərhələ 4
+
+1. Agent üçün alət siyahısı və icazə sərhədi yaz.
+2. İki lokal alətin sxemini yoxla.
+3. Təkrar çağırışları dayandır, insan təsdiqi tələb et.
+4. Evaluation cədvəlində uğursuzluqları təsnif et.
+
+### Mərhələ 5
+
+1. Sütunları və çatışmayan dəyərləri təsvir et.
+2. Train/test bölgüsündən sonra baseline qur.
+3. Pipeline və cross-validation nəticələrini müqayisə et.
+4. Xəta nümunələrini araşdır və nəticəni təkrar al.
+
+### Mərhələ 6
+
+1. Deep Learning modelində overfitting qrafikini şərh et.
+2. Modeli və axtarışı vahid API-yə qoş.
+3. Docker, CI, giriş yoxlaması və məxfi məlumatların qorunmasını sına.
+4. Demo, xərclər, məhdudiyyətlər və bərpa addımlarını sənədləşdir.
+
+[Buraxılış auditi](FINAL_AUDIT.md) · [Qəbul meyarları, resurslar və müsahibələr](../src/data/practice.ts)
