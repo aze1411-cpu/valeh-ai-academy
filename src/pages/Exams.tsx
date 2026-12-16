@@ -77,21 +77,27 @@ export default function Exams() {
 
 function TakeQuiz({ quiz, onClose }: { quiz: Quiz | null; onClose: () => void }) {
   const [i, setI] = useState(0); const [ans, setAns] = useState<Array<{ i: number; ok: boolean; topic?: string; chosen: number }>>([]); const [saved, setSaved] = useState(false);
+  const [saving,setSaving]=useState(false);
+  const [memoryFailed,setMemoryFailed]=useState(false);
   if (!quiz) return null;
   const q = quiz.questions[i];
   const chosen = ans.find((a) => a.i === i);
   const finished = ans.length === quiz.questions.length;
   const score = ans.filter((a) => a.ok).length;
   const finish = async () => {
+    if(saved||saving) return;
+    setSaving(true);
     const { error } = await supabase.from("quiz_attempts").insert({ quiz_id: quiz.id, answers: ans, score, max_score: quiz.questions.length, topic: quiz.topic });
-    if (error) return toast(humanError(error), "err");
-    setSaved(true);
+    if (error) {setSaving(false);return toast(humanError(error), "err");}
+    let failed=false;
     for (const a of ans.filter((x) => !x.ok)) {
       const t = a.topic ?? quiz.topic ?? quiz.title;
-      await supabase.from("memory_entries").insert({ tier: "working", kind: "weak_topic", title: `Zəif mövzu: ${t}`.slice(0, 200), content: `Testdə səhv: ${quiz.questions[a.i].q}`.slice(0, 2000), author: "system", importance: 3 });
+      const write=await supabase.from("memory_entries").insert({ tier: "working", kind: "weak_topic", title: `Zəif mövzu: ${t}`.slice(0, 200), content: `Testdə səhv: ${quiz.questions[a.i].q}`.slice(0, 2000), author: "system", importance: 3 });
+      if(write.error) failed=true;
     }
+    setMemoryFailed(failed);setSaved(true);setSaving(false);
   };
-  const close = () => { setI(0); setAns([]); setSaved(false); onClose(); };
+  const close = () => { if(saving) return;setMemoryFailed(false);setI(0); setAns([]); setSaved(false); onClose(); };
   return (
     <Modal open onClose={close} title={quiz.title} wide>
       {!finished ? (
@@ -108,8 +114,9 @@ function TakeQuiz({ quiz, onClose }: { quiz: Quiz | null; onClose: () => void })
       ) : (
         <div className="space-y-3 text-center">
           <div className="text-3xl font-semibold">{score} / {quiz.questions.length}</div>
+          {ans.filter(a=>!a.ok).map(a=><p key={a.i} className="my-2 text-sm">{quiz.questions[a.i].q} · {quiz.questions[a.i].explanation || "Bu mövzunu öz sözlərinlə izah et və oxşar nümunəni yenidən sına."}</p>)}
           <div className="text-sm text-zinc-500">{Math.round((score / quiz.questions.length) * 100)}%</div>
-          {!saved ? <Button variant="primary" onClick={() => void finish()}>Nəticəni saxla</Button> : <div className="text-sm text-emerald-600">Saxlanıldı. Səhv mövzular yaddaşa “zəif mövzu” kimi yazıldı.</div>}
+          {!saved ? <Button variant="primary" loading={saving} onClick={() => void finish()}>Nəticəni saxla</Button> : <div className="text-sm text-emerald-600">Saxlanıldı. {memoryFailed?"Bəzi zəif mövzuları yaddaşa yazmaq olmadı.":score===ans.length?"Səhv yoxdur.":"Səhvlər zəif mövzu kimi yaddaşa yazıldı."}</div>}
           <div><Button variant="ghost" onClick={close}>Bağla</Button></div>
         </div>
       )}

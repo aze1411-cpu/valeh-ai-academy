@@ -1,7 +1,7 @@
 # Valeh AI Academy
 
-- [Müstəqil audit](docs/INDEPENDENT_AUDIT.md) · [Sahibin təsdiqləri](docs/OWNER_FINAL_ACTIONS.md)
-- Bu budaqda GPT Work və Claude üçün canlı round-trip təsdiqlənməyib. Yeni frontend üçün əvvəlcə 9–15 miqrasiyaları və uyğun Edge Functions tələb olunur.
+[Buraxılış auditi](docs/FINAL_AUDIT.md) · [Davam nöqtəsi](docs/RESUME_CHECKPOINT.md) · [Tətbiq nəticələri](https://github.com/aze1411-cpu/valeh-ai-academy/pull/3)
+
 Şəxsi, AI əsaslı təhsil və idarəetmə platforması — Applied AI / AI Automation Engineer yolu üçün 6 aylıq plan, CS50P və digər pulsuz kurslar, EN–AZ texniki sözlük, flashcards, imtahanlar, ChatGPT Work + Claude agentləri və ortaq yaddaş. **Əlavə xərc: 0 AZN.**
 
 - Sayt: <https://aze1411-cpu.github.io/valeh-ai-academy/> (owner-only, giriş tələb olunur)

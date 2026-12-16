@@ -1,4 +1,13 @@
-# Davam nöqtəsi
+# Davam nöqtəsi · 16 dekabr 2026
+
+[Buraxılış və canlı yoxlama qeydi](https://github.com/aze1411-cpu/valeh-ai-academy/pull/3) · [Yekun audit](FINAL_AUDIT.md) · [Sayt](https://aze1411-cpu.github.io/valeh-ai-academy/)
+
+- #2 birləşdirilib. Kataloq yeniləməsini yenidən işə salma. #3 üçün gözlənilən vəziyyət 27 kurs, 282 modul, 835 qeyd, boş kurs 0. Tətbiq sübutlarını PR təsviri və Academy miqrasiya tarixçəsi ilə tutuşdur. Eyni testləri, sertifikat hədəflərini və layihələri təkrar yaratma.
+- 1–20 miqrasiyaları əvvəlki buraxılışa aiddir. agent-api v5, bridge v4 və github-webhook v3 aktivdir. GPT Work canlı testini bu sessiyada keçdi. [AI_BRIDGE](AI_BRIDGE.md) təlimatlarını saxla. Claude Pro yalnız Dərs rejimi → Run now ilə işləyir. Ödənişli API və avtomatik Claude cədvəli yoxdur.
+- İrəliləyişi şəxsi bazadan oxu. Bugünkü planı Gündəlik dərslər bölməsində qur. Praktika tamamlanmadan dərsi, layihəni və sertifikatı hazır kimi işarələmə. Dərsin rəsmi proqramı ilə əlavə oxunu fərqləndir.
+- Sonrakı işdə istifadəçi sualını birbaşa həll et. Yalnız dəyişən mənbəni və təsirlənən hissəni təkrar yoxla.
+
+## Əvvəlki buraxılışların tarixçəsi
 
 Yenilənib: 2026-12-15, 22:55 Bakı. Miqrasiyalar 1–17 canlı, agent-api v5. Əvvəlki qeydlər (Codex auditi) [INDEPENDENT_AUDIT.md](INDEPENDENT_AUDIT.md) faylındadır.
 

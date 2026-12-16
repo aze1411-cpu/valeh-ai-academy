@@ -52,10 +52,24 @@ export const CERT_CATALOG: CertSeed[] = [
   },
   {
     "course_slug": "kaggle-learn",
-    "name": "Kaggle Learn course certificates",
+    "name": "Kaggle · Python",
     "institution": "Kaggle",
     "kind": "certificate",
-    "requirements": "Python, Pandas, Data Visualization üçün ayrıca sertifikatlar; vahid sertifikat deyil."
+    "requirements": "Python məşqlərini bitir və həmin kursun ayrıca sertifikatını yoxla."
+  },
+  {
+    "course_slug": "kaggle-learn",
+    "name": "Kaggle · Pandas",
+    "institution": "Kaggle",
+    "kind": "certificate",
+    "requirements": "Pandas məşqlərini bitir və həmin kursun ayrıca sertifikatını yoxla."
+  },
+  {
+    "course_slug": "kaggle-learn",
+    "name": "Kaggle · Data Visualization",
+    "institution": "Kaggle",
+    "kind": "certificate",
+    "requirements": "Data Visualization məşqlərini bitir və həmin kursun ayrıca sertifikatını yoxla."
   },
   {
     "course_slug": "kaggle-intro-ml",

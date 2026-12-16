@@ -31,4 +31,221 @@ export const STARTER_QUIZZES: Array<{ title: string; topic: string; questions: Q
       { q: "\"tool calling\" nədir?", options: ["Telefon zəngi", "Modelin funksiya/alət çağırmağı istəməsi", "Alət satmaq", "Kodun silinməsi"], answer: 1, topic: "english" },
     ],
   },
+
+  {
+    "title": "Mərhələ 1 · AI savadlılığı və texniki ingilis",
+    "topic": "stage-1",
+    "questions": [
+      {
+        "q": "Modelin istinadını necə yoxlayırsan?",
+        "options": [
+          "Üsluba baxıram",
+          "Mənbəni açıb iddianı tutuşdururam",
+          "Promptu uzadıram"
+        ],
+        "answer": 1,
+        "explanation": "Etibarlı yoxlama üçün mənbədəki sübutu oxu."
+      },
+      {
+        "q": "Verify /ˈverɪfaɪ/ hansı əməli bildirir?",
+        "options": [
+          "Təsdiq üçün yoxlamaq",
+          "Gizlətmək",
+          "Yükləmək"
+        ],
+        "answer": 0,
+        "explanation": "Verify the result — nəticəni yoxla."
+      },
+      {
+        "q": "Funksiyanın sərhəd halını hansı giriş yoxlayır?",
+        "options": [
+          "Yalnız adi siyahı",
+          "Yalnız uğurlu ssenari",
+          "Boş siyahı"
+        ],
+        "answer": 2,
+        "explanation": "Giriş boş olduqda dövrün və qaytarılan dəyərin davranışını sına."
+      }
+    ]
+  },
+  {
+    "title": "Mərhələ 2 · Git, Linux, HTTP və test",
+    "topic": "stage-2",
+    "questions": [
+      {
+        "q": "Dəyişiklikləri commit-dən əvvəl hansı əmrlə müqayisə edirsən?",
+        "options": [
+          "git diff",
+          "git init",
+          "pwd"
+        ],
+        "answer": 0,
+        "explanation": "git diff iş qovluğu ilə index arasındakı fərqi göstərir."
+      },
+      {
+        "q": "Linux terminalında cari qovluğun yolunu hansı əmr göstərir?",
+        "options": [
+          "cd",
+          "pwd",
+          "mkdir"
+        ],
+        "answer": 1,
+        "explanation": "pwd — print working directory."
+      },
+      {
+        "q": "API cavab verməyəndə test necə sabit qalır?",
+        "options": [
+          "Real serveri fasiləsiz çağır",
+          "Testi sil",
+          "Timeout-u test double ilə yarat"
+        ],
+        "answer": 2,
+        "explanation": "Test xarici xidmət olmadan eyni xətanı yaratmalıdır."
+      }
+    ]
+  },
+  {
+    "title": "Mərhələ 3 · SQL, REST, RAG və MCP",
+    "topic": "stage-3",
+    "questions": [
+      {
+        "q": "İki cədvəldə uyğun sətirləri necə birləşdirirsən?",
+        "options": [
+          "INNER JOIN",
+          "DELETE",
+          "LIMIT"
+        ],
+        "answer": 0,
+        "explanation": "JOIN üçün uyğun açarları seç."
+      },
+      {
+        "q": "RAG-da Vector DB nə saxlayır?",
+        "options": [
+          "Yalnız video",
+          "Embeddings və əlaqəli metadata",
+          "API parolları"
+        ],
+        "answer": 1,
+        "explanation": "Oxşar vektorlar ilkin sənədin hissəsinə istinad edir."
+      },
+      {
+        "q": "MCP alətini çağırmazdan əvvəl nə yoxlanır?",
+        "options": [
+          "Nəticə rəngi",
+          "Fayl ölçüsü həmişə kifayətdir",
+          "Giriş sxemi və icazələr"
+        ],
+        "answer": 2,
+        "explanation": "Backend sorğunu və səlahiyyəti ayrıca yoxlamalıdır."
+      }
+    ]
+  },
+  {
+    "title": "Mərhələ 4 · AI agenti və qiymətləndirmə",
+    "topic": "stage-4",
+    "questions": [
+      {
+        "q": "Eyni hadisə iki dəfə gələndə nə kömək edir?",
+        "options": [
+          "Uzun prompt",
+          "İdempotency key",
+          "Daha böyük model"
+        ],
+        "answer": 1,
+        "explanation": "Sabit hadisə açarı təkrar işi tanımağa kömək edir."
+      },
+      {
+        "q": "Alət uğursuz olarkən dövr necə bitməlidir?",
+        "options": [
+          "Addım limiti və xəta statusu ilə",
+          "Sonsuz təkrar",
+          "Uğur yazmaqla"
+        ],
+        "answer": 0,
+        "explanation": "Həddi keçəndə agent dayanmalı və səbəbi bildirməlidir."
+      },
+      {
+        "q": "Sənədin içində əməliyyat əmri var. Agent necə davranır?",
+        "options": [
+          "Avtomatik icra edir",
+          "İcazəni genişləndirir",
+          "Mətnə məlumat kimi baxır"
+        ],
+        "answer": 2,
+        "explanation": "Alət icazəsini yalnız etibarlı qaydalar müəyyənləşdirir."
+      }
+    ]
+  },
+  {
+    "title": "Mərhələ 5 · ML və validation",
+    "topic": "stage-5",
+    "questions": [
+      {
+        "q": "Scaler hansı hissədə fit olunmalıdır?",
+        "options": [
+          "Bütün dataset",
+          "Yalnız train",
+          "Yalnız test"
+        ],
+        "answer": 1,
+        "explanation": "Test statistikasını əvvəlcədən öyrənmək leakage yaradır."
+      },
+      {
+        "q": "Baseline nə üçündür?",
+        "options": [
+          "Sadə müqayisə nöqtəsi",
+          "Dataları gizlətmək",
+          "Serveri işə salmaq"
+        ],
+        "answer": 0,
+        "explanation": "Yeni modelin real faydasını sadə üsulla müqayisə et."
+      },
+      {
+        "q": "Siniflər balanssızdırsa hansı yanaşma məntiqlidir?",
+        "options": [
+          "Yalnız accuracy",
+          "Yalnız təlim vaxtı",
+          "Precision və recall-u araşdırmaq"
+        ],
+        "answer": 2,
+        "explanation": "Ümumi dəqiqlik nadir sinifdə zəif nəticəni gizlədə bilər."
+      }
+    ]
+  },
+  {
+    "title": "Mərhələ 6 · Deep Learning, Docker və CI",
+    "topic": "stage-6",
+    "questions": [
+      {
+        "q": "Train itkisi azalır, validation itkisi artır. Əsas ehtimal nədir?",
+        "options": [
+          "Overfitting",
+          "Bütün testlər keçib",
+          "Mütləq daha çox epoch lazımdır"
+        ],
+        "answer": 0,
+        "explanation": "Validation əyrisi modelin ümumiləşməsini yoxlayır."
+      },
+      {
+        "q": "Docker image-də hansı saxlanmamalıdır?",
+        "options": [
+          "Asılılıq siyahısı",
+          "Şəxsi token",
+          "Tətbiq kodu"
+        ],
+        "answer": 1,
+        "explanation": "Açarları image və Git tarixçəsindən kənarda saxla."
+      },
+      {
+        "q": "Yeni versiyanı əvvəlki ilə necə müqayisə edirsən?",
+        "options": [
+          "Yalnız bir demo ilə",
+          "Müxtəlif testlərdə",
+          "Eyni eval dəsti, keyfiyyət və gecikmə ilə"
+        ],
+        "answer": 2,
+        "explanation": "CI-də təkrarlanan müqayisə geriləməni aşkar edir."
+      }
+    ]
+  }
 ];

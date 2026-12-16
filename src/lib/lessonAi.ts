@@ -7,11 +7,11 @@ export type LessonAction = "gpt_material" | "claude_tutor" | "both" | "claude_ex
 
 export function lessonPrompt(action: LessonAction, lesson: Lesson, course: Pick<Course, "title" | "slug"> | null): { mode: Mode; text: string } {
   const src = [lesson.video_url && `Video: ${lesson.video_url}`, lesson.notes_url && `Rəsmi qeydlər (notes): ${lesson.notes_url}`, lesson.transcript_url && `Rəsmi transkript: ${lesson.transcript_url}`].filter(Boolean).join("\n");
-  const head = `Kurs: ${course?.title ?? "—"}\nDərs: ${lesson.title}\n${src}`;
+  const head = `Kurs: ${course?.title ?? "—"}\nDərs: ${lesson.title}\n${lesson.topic ?? ""}\n${src}\nAZ dilində izah et. EN terminə tələffüz, tərcümə və nümunə əlavə et. Yalnız oxuduğun mənbəyə istinad et. Səhv etdiyim hissəni yeni müstəqil məşqlə yoxla.`;
   const honesty = course?.slug?.startsWith("cs50") ? "\nCS50 akademik dürüstlük: rəsmi problem set / final project həllini yazma; lazım olsa https://cs50.ai/ tövsiyə et." : "";
   switch (action) {
     case "gpt_material":
-      return { mode: "GPT", text: `${head}\n\nBu video dərs üçün material hazırla (konspekt):\n1) Qısa məlumat (nə öyrədilir)\n2) Mövzulara bölgü — vaxt kodları (timestamp) YALNIZ mənbədə varsa; uydurma\n3) Azərbaycan dilində konspekt\n4) İngilis dilində əsas anlayışlar + AZ tərcümə + tələffüz\n5) Sadə nümunələr və izahlı kod nümunələri\n6) 8–12 flashcard (EN termin → AZ izah)\n7) 5 təkrar sualı\n8) Mənbə istinadları (link)\nMüəllif hüququna hörmət et: uzun hissələri hərfi köçürmə, yalnız qısa sitat.${honesty}` };
+      return { mode: "GPT", text: `${head}\n\nBu dərs üçün material hazırla (konspekt):\n1) Qısa məlumat (nə öyrədilir)\n2) Mövzulara bölgü — vaxt kodları (timestamp) YALNIZ mənbədə varsa; uydurma\n3) Azərbaycan dilində konspekt\n4) İngilis dilində əsas anlayışlar + AZ tərcümə + tələffüz\n5) Sadə nümunələr və izahlı kod nümunələri\n6) 8–12 flashcard (EN termin → AZ izah)\n7) 5 təkrar sualı\n8) Mənbə istinadları (link)\nMüəllif hüququna hörmət et: uzun hissələri hərfi köçürmə, yalnız qısa sitat.${honesty}` };
     case "gpt_terms":
       return { mode: "GPT", text: `${head}\n\nBu dərsin 10–15 texniki ingilis terminini çıxar: termin, AZ tərcümə, tələffüz, sadə EN izah, EN nümunə, AZ nümunə.` };
     case "claude_tutor":

@@ -13,7 +13,7 @@ const TABLES: Record<string, unknown[]> = {
 };
 
 /** Signs in with a fake session and answers every Supabase call locally. Nothing leaves the browser. */
-export async function mockSupabase(page: Page, opts: { signedIn?: boolean; bridge?: "down" | "up"; claudeLastPoll?: string | null } = {}): Promise<MockState> {
+export async function mockSupabase(page: Page, opts: { tables?:Record<string,unknown[]>; signedIn?: boolean; bridge?: "down" | "up"; claudeLastPoll?: string | null } = {}): Promise<MockState> {
   const state: MockState = { rpcCalls: [], inserts: [], bridge: opts.bridge ?? "down" };
   if (opts.signedIn !== false) {
     await page.addInitScript(([key, token, uid]) => {
@@ -34,6 +34,7 @@ export async function mockSupabase(page: Page, opts: { signedIn?: boolean; bridg
       const body = req.postDataJSON?.() ?? null;
       state.rpcCalls.push({ name, body });
       if (name === "enqueue_message" || name === "enqueue_learning") return json({ message_id: "m0000000-0000-4000-8000-000000000001", duplicate: false, task_ids: ["t0000000-0000-4000-8000-000000000001"] });
+      if (name === "archive_integrity_check") return json({ok:true,total_messages:2,mismatched:0,archive_hash:"test"});
       if (name === "system_check") return json({ dispatch_paused: false, tasks: {}, archive: { ok: true } });
       if (name === "integration_secret_status" || name === "search_memory") return json([]);
       if (name === "claude_poll_status" && opts.claudeLastPoll !== undefined) return json({ key_set: true, created_at: "2026-12-15T18:49:00Z", last_used_at: opts.claudeLastPoll });
@@ -49,7 +50,7 @@ export async function mockSupabase(page: Page, opts: { signedIn?: boolean; bridg
         const single = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
         return json(single ? row : [row], 201);
       }
-      const rows = TABLES[table] ?? [];
+      const rows = opts.tables?.[table] ?? TABLES[table] ?? [];
       const single = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
       if (single) return rows[0] ? json(rows[0]) : json({ code: "PGRST116", message: "no rows" }, 406);
       return json(rows, 200, { "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` });

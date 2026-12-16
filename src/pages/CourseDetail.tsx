@@ -7,6 +7,7 @@ import type { Course, Lesson, LessonProgress } from "../lib/types";
 import { parseYouTube } from "../lib/youtube";
 import { useAuth } from "../state/auth";
 import { useAsync } from "../state/useAsync";
+import { credentialPages } from "../lib/study";
 import { CERT_LABEL, FREE_LABEL } from "./Courses";
 
 interface Module { id: string; position: number; title: string; official_url: string | null }
@@ -41,19 +42,22 @@ export default function CourseDetail() {
           <a href={c.official_url} target="_blank" rel="noopener noreferrer"><Button><ExternalLink className="h-4 w-4" />Rəsmi səhifə</Button></a>
           <Button variant="primary" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Video dərs əlavə et</Button>
         </>} />
+      {c.slug==="cs336" && <a className="mb-3 inline-block text-sm underline" href="https://www.youtube.com/watch?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV&v=JuoVZkPBiKk" target="_blank" rel="noopener noreferrer">Stanford · Spring 2026 video dərsləri</a>}
       {c.academic_policy_url && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
           Akademik dürüstlük: rəsmi tapşırıqları AI həll etmir. <a className="underline" href={c.academic_policy_url} target="_blank" rel="noopener noreferrer">Rəsmi qayda</a> · Köməkçi: <a className="underline" href="https://cs50.ai/" target="_blank" rel="noopener noreferrer">cs50.ai</a>
         </div>
       )}
       <Card className="mb-5"><dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">{rows.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-36 shrink-0 text-zinc-500">{k}</dt><dd className="min-w-0 break-words">{v||"UNKNOWN"}</dd></div>)}</dl></Card>
+      {c.certificate_type==="free_certificate" && <div className="mb-4 flex flex-wrap gap-3 text-sm">{credentialPages(c.slug,c.official_url,c.certificate_terms).map(url=><a key={url} className="underline" href={url} target="_blank" rel="noopener noreferrer">Sertifikat şərtləri{c.slug==="kaggle-learn"?" · "+url.split("/").pop():""}</a>)}</div>}
+      {lessons.length>0 && <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-300">Proqram səhifəsi açılarsa, bölmədə dərsin adını seç. Rəsmi məşq və imtahanlar təminatçının saytında aparılır.</p>}
       {!lessons.length && <Empty title="Bu kursda hələ dərs yoxdur" hint="Rəsmi səhifədən kursa başlayın. Academy daxilində dərs siyahısı hələ əlavə edilməyib; kurs tamamlanması təminatçının qaydalarına əsaslanır." />}
       {[...modules.map((m) => ({ id: m.id, title: m.title, url: m.official_url })), { id: null as string | null, title: "Əlavə dərslər", url: null }].map((m) => {
         const ls = byModule(m.id);
         if (!ls.length && m.id === null) return null;
         return (
           <section key={m.id ?? "none"} className="mb-4">
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">{m.title}{m.url && <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-600"><ExternalLink className="h-3.5 w-3.5" /></a>}</h2>
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">{m.title}{m.url && <a href={m.url} target="_blank" rel="noopener noreferrer" aria-label={m.title+" · mənbə"} className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-600"><ExternalLink className="h-3.5 w-3.5" /></a>}</h2>
             {!ls.length ? <div className="text-xs text-zinc-500">Dərs yoxdur</div> : (
               <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/60">
                 {ls.map((l) => {
@@ -63,7 +67,7 @@ export default function CourseDetail() {
                       <Link to={`/lesson/${l.id}`} className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
                         {s?.status === "completed" ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : s?.status === "in_progress" ? <PlayCircle className="h-4 w-4 text-accent-500" /> : <Circle className="h-4 w-4 text-zinc-300" />}
                         <span className="flex-1">{l.title}</span>
-                        {l.youtube_id && <Badge tone="QUEUED">video</Badge>}
+                        {l.video_url && <Badge tone="QUEUED">video</Badge>}
                         {s && <span className="text-xs text-zinc-500">{s.percent}%</span>}
                       </Link>
                     </li>
